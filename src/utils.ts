@@ -69,7 +69,14 @@ export function listingSummary(entry: PostEntry, lang: 'zh' | 'en' = 'zh'): stri
 
 /** 正文统计：字数（去掉 HTML 标签与换行）与预估阅读时间（400 字 / 分钟）。 */
 export function postStats(entry: PostEntry): { chars: number; minutes: number } {
-  const chars = (entry.body ?? '').replace(/<[^>]*>/g, '').replace(/\n/g, '').length;
+  return bodyStats(entry.body ?? '');
+}
+
+export function bodyStats(body: string, lang: 'zh' | 'en' = 'zh'): { chars: number; minutes: number } {
+  const plain = body.replace(/```[\s\S]*?```/g, ' ').replace(/<[^>]*>/g, ' ')
+    .replace(/!\[[^\]]*\]\([^)]*\)/g, ' ').replace(/\[([^\]]*)\]\([^)]*\)/g, '$1')
+    .replace(/[#>*_`~]/g, '').trim();
+  const chars = lang === 'en' ? (plain.match(/\S+/g) ?? []).length : plain.replace(/\s/g, '').length;
   return { chars, minutes: Math.max(1, Math.ceil(chars / 400)) };
 }
 

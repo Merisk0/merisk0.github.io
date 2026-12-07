@@ -14,6 +14,7 @@ export function localePath(lang: Lang, path: string): string {
   if (lang !== 'en') return clean;
   // 首页在构建配置 format:'file' 下会输出成 /en.html
   if (clean === '/') return '/en.html';
+  if (!['/posts.html', '/archive.html', '/tags.html'].includes(clean) && !clean.startsWith('/Articles/')) return clean;
   return `/en${clean}`;
 }
 

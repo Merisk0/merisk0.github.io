@@ -1,8 +1,8 @@
 ---
-import { render } from 'astro:content';
+import { render, getCollection } from 'astro:content';
 import BaseLayout from '../layouts/BaseLayout.astro';
 import { SITE } from '../site';
-import { postUrl, formatDate, postTitle } from '../utils';
+import { postUrl, postSlug, formatDate, postTitle, bodyStats } from '../utils';
 import Breadcrumbs from '../components/Breadcrumbs.astro';
 import TocList from '../components/TocList.astro';
 import { dict, localePath, type Lang } from '../i18n';
@@ -21,6 +21,7 @@ interface Props {
 const { entry, entryEn = null, previous, next, related, payload, lang = 'zh' } = Astro.props;
 const d = dict(lang);
 const isProtected = Boolean(entry.data.protected);
+const hasTranslation = !isProtected && (await getCollection('postsEn')).some(item => item.id === postSlug(entry) || item.id === entry.id);
 const title = postTitle(entry, lang);
 
 // 英文页优先渲染英文正文；没有译文就显示提示并引导去看中文原文
@@ -31,10 +32,18 @@ const Content = rendered?.Content ?? null;
 const headings = rendered?.headings ?? [];
 
 const author = entry.data.author ?? SITE.author;
-const rawBody = (bodyEntry?.body ?? entry.body ?? '').replace(/<[^>]*>/g, '').replace(/\n/g, '');
-const contentChars = rawBody.length;
-const wordCount = rawBody.trim() ? rawBody.trim().split(/\s+/).length : 0;
-const readingMinutes = Math.max(1, Math.ceil((lang === 'en' ? wordCount : contentChars) / 400));
+const stats = bodyStats(bodyEntry?.body ?? '', lang);
+const contentChars = stats.chars;
+const wordCount = stats.chars;
+const readingMinutes = stats.minutes;
+const articleUrl = new URL(postUrl(entry, lang), SITE.url).href;
+const structuredData = {
+  '@context': 'https://schema.org', '@type': 'BlogPosting',
+  headline: title, datePublished: entry.data.date.toISOString(),
+  author: { '@type': 'Person', name: author },
+  mainEntityOfPage: articleUrl, url: articleUrl,
+  inLanguage: d.htmlLang, image: new URL('/img/banner-night.webp', SITE.url).href,
+};
 
 // 目录：h2 为一级，h3 挂在最近的一级下面
 const tocItems: Array<{ slug: string; text: string; children: Array<{ slug: string; text: string }> }> = [];
@@ -80,8 +89,10 @@ const s =
   type="article"
   bodyClass="single"
   lang={lang}
-  altHref={localePath(lang === 'zh' ? 'en' : 'zh', postUrl(entry))}
+  noindex={lang === 'en' && !hasBody}
+  altHref={hasTranslation ? localePath(lang === 'zh' ? 'en' : 'zh', postUrl(entry)) : undefined}
 >
+  {hasBody && <script type="application/ld+json" set:html={JSON.stringify(structuredData).replace(/</g, '\\u003c')} />}
   <main class="main container" id="main-content">
     <article class="post-single">
       <header class="post-header">

@@ -1,7 +1,8 @@
 ---
 import BaseLayout from '../layouts/BaseLayout.astro';
+import { getCollection } from 'astro:content';
 import Breadcrumbs from '../components/Breadcrumbs.astro';
-import { getPosts, postUrl, formatDate, postStats, thousands, listingSummary, postTitle } from '../utils';
+import { getPosts, postUrl, postSlug, formatDate, bodyStats, thousands, listingSummary, postTitle } from '../utils';
 import { dict, localePath, type Lang } from '../i18n';
 
 interface Props {
@@ -11,6 +12,7 @@ interface Props {
 const { lang = 'zh' } = Astro.props;
 const d = dict(lang);
 const posts = await getPosts();
+const translations = lang === 'en' ? await getCollection('postsEn') : [];
 const description =
   lang === 'en'
     ? "All posts on Merisk'B1og, newest first."
@@ -33,7 +35,8 @@ const pageSize = 8;
 
     <ul class="entry-list" id="article-grid">
         {posts.map((post, index) => {
-          const stats = postStats(post);
+          const translation = translations.find(entry => entry.id === postSlug(post) || entry.id === post.id);
+          const stats = lang === 'en' && !translation ? null : bodyStats(lang === 'en' ? translation?.body ?? '' : post.body ?? '', lang);
           return (
             <li class="entry-item">
               <h2 class="entry-title">
@@ -48,14 +51,14 @@ const pageSize = 8;
                     <span aria-hidden="true">·</span>
                     <span>{d.list.encrypted}</span>
                   </>
-                ) : (
+                ) : stats ? (
                   <>
                     <span aria-hidden="true">·</span>
                     <span>{d.list.chars(thousands(stats.chars))}</span>
                     <span aria-hidden="true">·</span>
                     <span>{d.list.minutes(stats.minutes)}</span>
                   </>
-                )}
+                ) : <><span aria-hidden="true">·</span><span>Chinese original</span></>}
                 <span class="entry-reads" data-reads={post.id} hidden></span>
               </p>
             </li>
@@ -81,6 +84,7 @@ const pageSize = 8;
 
     function render() {
       items.forEach(function (item, i) { item.hidden = i >= limit; });
+      updateReadCounts();
       if (loadMore) loadMore.hidden = limit >= items.length;
       if (loadLess) loadLess.hidden = limit <= pageSize;
       if (status) {
@@ -93,21 +97,48 @@ const pageSize = 8;
     if (loadLess) loadLess.addEventListener('click', function () { limit = Math.max(pageSize, limit - pageSize); render(); });
     render();
 
-    /* 阅读次数：每个条目单独查一次计数服务，失败就保持隐藏，不影响其它内容 */
+    /* 阅读量只在条目可见时查询，并在当前会话缓存五分钟。 */
     var readNodes = Array.from(document.querySelectorAll('.entry-reads[data-reads]'));
-    if (readNodes.length && 'fetch' in window) {
+    function requestReads(node) {
+      if (node.dataset.requested) return;
+      node.dataset.requested = '1';
+      var key = node.getAttribute('data-reads');
+      var cacheKey = 'merisk-reads:' + key;
+      function show(value) {
+        if (typeof value !== 'number' || value <= 0) return;
+        node.textContent = ' · ' + value + readsSuffix;
+        node.hidden = false;
+      }
+      try {
+        var cached = JSON.parse(sessionStorage.getItem(cacheKey) || 'null');
+        if (cached && Date.now() - cached.time < 300000) { show(cached.value); return; }
+      } catch (e) {}
+      fetch('https://abacus.jasoncameron.dev/get/merisk-blog/' + encodeURIComponent(key), { signal: AbortSignal.timeout(8000) })
+        .then(function (res) { return res.ok ? res.json() : null; })
+        .then(function (data) {
+          if (!data || typeof data.value !== 'number') return;
+          show(data.value);
+          try { sessionStorage.setItem(cacheKey, JSON.stringify({ time: Date.now(), value: data.value })); } catch (e) {}
+        }).catch(function () {});
+    }
+    var readsObserver = 'IntersectionObserver' in window ? new IntersectionObserver(function (entries) {
+      entries.forEach(function (entry) {
+        if (!entry.isIntersecting) return;
+        var node = entry.target.querySelector('[data-reads]');
+        if (node) requestReads(node);
+        readsObserver.unobserve(entry.target);
+      });
+    }) : null;
+    function updateReadCounts() {
+      if (!readNodes || !('fetch' in window)) return;
       readNodes.forEach(function (node) {
-        var key = node.getAttribute('data-reads');
-        fetch('https://abacus.jasoncameron.dev/get/merisk-blog/' + encodeURIComponent(key), { signal: AbortSignal.timeout(8000) })
-          .then(function (res) { return res.ok ? res.json() : null; })
-          .then(function (data) {
-            if (!data || typeof data.value !== 'number' || data.value <= 0) return;
-            node.textContent = ' · ' + data.value + readsSuffix;
-            node.hidden = false;
-          })
-          .catch(function () {});
+        var item = node.closest('.entry-item');
+        if (!item || item.hidden || node.dataset.requested) return;
+        if (readsObserver) readsObserver.observe(item);
+        else requestReads(node);
       });
     }
+    updateReadCounts();
   })();
   </script>
 </BaseLayout>

@@ -434,11 +434,20 @@
       const results = document.getElementById('searchResults');
       const status = document.getElementById('search-status');
       let dataPromise = null;
+      let queryVersion = 0;
+      const retry = document.getElementById('search-retry');
       const getData = function () {
         if (!dataPromise) {
           dataPromise = fetch('/search.json')
-            .then(function (response) { return response.ok ? response.json() : []; })
-            .catch(function () { return []; });
+            .then(function (response) {
+              if (!response.ok) throw new Error('Search unavailable');
+              return response.json();
+            })
+            .then(function (posts) {
+              if (!Array.isArray(posts)) throw new Error('Invalid search data');
+              return posts;
+            })
+            .catch(function (error) { dataPromise = null; throw error; });
         }
         return dataPromise;
       };
@@ -448,13 +457,18 @@
         });
       };
       const render = function () {
+        const version = ++queryVersion;
+        if (retry) retry.hidden = true;
         const query = searchInput.value.trim().toLowerCase();
         if (!query) {
           if (status) status.textContent = '输入标题、摘要或标签开始搜索';
           if (results) results.innerHTML = '';
           return;
         }
+        if (status) status.textContent = '正在搜索…';
+        if (results) results.innerHTML = '';
         getData().then(function (posts) {
+          if (version !== queryVersion) return;
           const matches = posts.filter(function (post) {
             const haystack = [post.title, post.summary, (post.tags || []).join(' ')].join(' ').toLowerCase();
             return haystack.includes(query);
@@ -470,8 +484,13 @@
               ((post.tags || []).length ? '&nbsp;·&nbsp;<span>' + (post.tags || []).map(function (tag) { return '#' + esc(tag); }).join(' ') + '</span>' : '') +
               '</footer></div></article></a></li>';
           }).join('');
+        }).catch(function () {
+          if (version !== queryVersion) return;
+          if (status) status.textContent = '搜索暂时无法加载，请重试。';
+          if (retry) retry.hidden = false;
         });
       };
+      if (retry) retry.addEventListener('click', render);
       searchInput.addEventListener('input', render);
       const params = new URLSearchParams(window.location.search);
       if (params.get('q')) {

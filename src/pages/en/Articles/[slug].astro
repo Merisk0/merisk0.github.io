@@ -1,5 +1,5 @@
 ---
-import { getEntry } from 'astro:content';
+import { getCollection } from 'astro:content';
 import ArticleView from '../../../views/ArticleView.astro';
 import { getPosts, postSlug } from '../../../utils';
 
@@ -26,8 +26,8 @@ export async function getStaticPaths() {
 
 const props = Astro.props;
 // 译文文件按 URL slug 命名；带 permalink 的文章也可以用原始 id 命名
-const entryEn =
-  (await getEntry('postsEn', postSlug(props.entry))) ?? (await getEntry('postsEn', props.entry.id));
+const translations = await getCollection('postsEn');
+const entryEn = translations.find(entry => entry.id === postSlug(props.entry) || entry.id === props.entry.id);
 ---
 
 <ArticleView {...props} entryEn={entryEn} lang="en" />
