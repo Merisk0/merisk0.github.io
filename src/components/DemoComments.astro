@@ -1,0 +1,100 @@
+---
+interface Props { slug:string; en?:boolean }
+const {slug,en=false}=Astro.props;
+---
+<section id="comments" data-post={slug} data-lang={en?'en':'zh'}>
+  <h2>{en?'Comments':'评论区'} <span id="total">0</span></h2>
+  <p>{en?'Demo only. Comments stay in this browser.':'Demo 留言仅保存在当前浏览器，不会公开发布。'}</p>
+  <form id="comment-form">
+    <input name="name" aria-label={en?'Name':'昵称'} placeholder={en?'Name (optional)':'昵称（选填）'} maxlength="30"/>
+    <textarea name="message" required maxlength="1200" rows="4" aria-label={en?'Comment':'评论内容'} placeholder={en?'Write a comment…':'写下你的想法…'}></textarea>
+    <div><button type="button" id="cancel" hidden></button><button type="submit">{en?'Post comment':'发表评论'}</button></div>
+  </form>
+  <p id="notice" role="status"></p>
+  <div id="messages"></div>
+</section>
+<script>
+const section=document.querySelector<HTMLElement>('#comments')!;
+const en=section.dataset.lang==='en';
+const key='merisk-demo-comments-v1:'+section.dataset.post;
+const form=section.querySelector('form')!;
+const name=form.querySelector('input')!;
+const message=form.querySelector('textarea')!;
+const cancel=form.querySelector('button')!;
+const notice=section.querySelector<HTMLElement>('#notice')!;
+const list=section.querySelector<HTMLElement>('#messages')!;
+type Entry={id:string;name:string;message:string;time:number;reply:string};
+let reply='';
+let items:Entry[]=[];
+function load(){
+  try {
+    const data=JSON.parse(localStorage.getItem(key)??'[]');
+    if(Array.isArray(data)) items=data.filter(v=>v && typeof v.message==='string' && typeof v.name==='string' && typeof v.id==='string' && Number.isFinite(v.time));
+  } catch {notice.textContent=en?'Storage unavailable.':'无法读取本地留言。'}
+}
+function save(next:Entry[]){
+  try {localStorage.setItem(key,JSON.stringify(next))}
+  catch {notice.textContent=en?'Could not save. Check browser storage.':'保存失败，请检查浏览器存储权限和剩余空间。';return false}
+  items=next;draw();return true;
+}
+function resetReply(){reply='';cancel.hidden=true}
+cancel.onclick=resetReply;
+function draw(){
+  section.querySelector('#total')!.textContent=String(items.length);
+  list.replaceChildren();
+  if(!items.length) list.textContent=en?'No comments yet.':'还没有留言。';
+  for(const entry of items){
+    const row=document.createElement('div');
+    const by=document.createElement('strong');
+    const parent=items.find(v=>v.id===entry.reply);
+    by.textContent=entry.name+(parent?' → '+parent.name:'');
+    const time=document.createElement('time');
+    time.textContent=new Date(entry.time).toLocaleString(en?'en':'zh-CN');
+    const body=document.createElement('p');
+    body.textContent=entry.message;
+    const respond=document.createElement('button');
+    respond.textContent=en?'Reply':'回复';
+    respond.onclick=()=>{
+      reply=entry.id;cancel.hidden=false;
+      cancel.textContent=(en?'Cancel reply to ':'取消回复 ')+entry.name;message.focus();
+    };
+    const remove=document.createElement('button');
+    remove.textContent=en?'Delete':'删除';
+    remove.onclick=()=>{
+      if(!window.confirm(en?'Delete this comment?':'删除这条本地留言？'))return;
+      load();
+      if(save(items.filter(v=>v.id!==entry.id))){
+        if(reply===entry.id)resetReply();
+        notice.textContent=en?'Deleted.':'留言已删除。';
+      }
+    };
+    row.append(by,time,body,respond,remove);list.append(row);
+  }
+}
+form.onsubmit=e=>{
+  e.preventDefault();
+  if(!message.value.trim()){message.focus();notice.textContent=en?'Enter a comment.':'请输入评论内容。';return}
+  load();
+  const entry={id:crypto.getRandomValues(new Uint32Array(4)).join('-'),name:name.value.trim()||(en?'Guest':'访客'),message:message.value.trim(),time:Date.now(),reply};
+  if(save([entry,...items])){
+    message.value='';resetReply();notice.textContent=en?'Saved locally.':'留言已保存到本机。';
+  }
+};
+load();draw();
+window.addEventListener('storage',e=>{if(e.key===key){load();draw()}});
+</script>
+<style>
+section{margin-top:48px;border-top:4px solid var(--green);padding-top:20px}
+h2{margin:0}span{color:var(--green);margin-left:8px}
+p,#messages{color:#bcc2c3;font-size:15px;line-height:1.6}
+form{display:grid;gap:10px;grid-template-columns:minmax(0,1fr)}
+input,textarea{width:100%;border:1px solid #454948;font:inherit;background:#242728;color:white;padding:14px;resize:vertical}
+form div{text-align:right}
+button{overflow-wrap:anywhere;max-width:100%}
+#messages :global(div){border-top:1px solid #454948;padding:18px 0}
+#messages :global(strong){color:var(--green)}
+#messages :global(time){margin-left:12px;font-size:13px}
+#messages :global(p){white-space:pre-wrap;color:white;font-size:17px}
+#messages :global(button),#cancel{background:#303333;color:white;margin-right:6px;padding:7px 12px}
+#messages :global(button:hover),#cancel:hover{color:black;background:var(--green)}
+</style>

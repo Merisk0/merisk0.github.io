@@ -1,0 +1,344 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="preconnect" href="https://viruxe.github.io">
+<title>GTA V | 单机成就地图</title>
+<style>
+:root{color-scheme:dark;--ink:#111519;--paper:#eef1f3;--muted:#b6c0c7;--line:#ffffff26;--panel:#10151ce8;--edge:clamp(12px,2.2vw,34px);--panel-width:clamp(252px,24vw,332px);--panel-height:min(39dvh,320px)}
+*{box-sizing:border-box}
+body{margin:0;background:#151d24;color:var(--paper);font:14px/1.45 "Helvetica Neue","Segoe UI","PingFang SC","Microsoft YaHei","Noto Sans CJK SC",sans-serif}
+button,input{font:inherit;color:inherit}
+button{border:0;border-radius:0;background:transparent;cursor:pointer}
+a{color:inherit}
+button:focus-visible,a:focus-visible,input:focus-visible{outline:2px solid #a2daff;outline-offset:-2px}
+button:hover{background:#ffffff1f}
+[hidden]{display:none!important}
+
+#map{position:fixed;inset:0;overflow:hidden;background:#232d36;touch-action:none;cursor:grab}
+#map:active{cursor:grabbing}
+#tiles img,#tiles,#pins,.pin{position:absolute;user-select:none}
+#tiles img{pointer-events:none}
+#map[data-layer="atlas"] #tiles{filter:saturate(.2) brightness(.86)}
+#map::after{
+  content:"";
+  z-index:1;
+  position:absolute;
+  inset:0;
+  pointer-events:none;
+  backdrop-filter:blur(9px) brightness(.78);
+  mask-image:radial-gradient(ellipse 65% 76% at var(--focus-x,50%) var(--focus-y,50%),transparent 53%,#0002 65%,#0009 82%,#000 100%);
+}
+#pins{z-index:0}
+.blip{display:grid;place-items:center;flex:none;width:22px;height:24px;color:var(--role);font:900 19px/1 Arial,sans-serif;paint-order:stroke fill;-webkit-text-stroke:3px #121920;text-shadow:0 1px 3px #000}
+.pin{padding:1px;transform:translate(-50%,-50%);background:transparent}
+.pin:hover,.pin:focus-visible,.pin.active{z-index:5;outline:1px solid #fff;background:#171d28a3}
+.pin.active .blip{color:white}
+
+.masthead{position:fixed;z-index:3;top:var(--edge);left:var(--edge);display:flex;align-items:center;gap:12px;max-width:calc(100% - 2 * var(--edge));background:var(--panel);border-left:3px solid var(--paper);padding:7px 12px}
+h1{margin:0;font-size:clamp(16px,2vw,24px);font-weight:650;line-height:1.2}
+.masthead span{color:var(--muted);font-size:11px;font-weight:500;letter-spacing:.11em;white-space:nowrap}
+
+#missions{position:fixed;z-index:3;top:var(--edge);right:var(--edge);bottom:calc(var(--edge) + 42px);width:var(--panel-width);display:flex;flex-direction:column;pointer-events:none;--strip:#08090ba6}
+.mission-tools,#tabs,#list{pointer-events:auto}
+.mission-tools{display:flex;align-items:center;gap:10px;padding:4px 9px;background:var(--strip)}
+#count{color:#e0e5e9;font-size:12px;font-variant-numeric:tabular-nums;white-space:nowrap}
+#q{flex:1;padding:5px 0;min-width:0;border:0;border-radius:0;background:transparent;font-size:12px}
+#q::placeholder{color:var(--muted)}
+#tabs{display:flex;align-self:flex-end;gap:3px;margin:4px 0 6px}
+#tabs button{background:var(--strip);padding:4px 7px;font-size:12px;color:#e0e5e9}
+.on{background:var(--paper);color:var(--ink);font-weight:700}
+#tabs button.on{background:#d5dbe0;color:#14171b}
+#list{overflow:auto;overscroll-behavior:contain;scrollbar-width:none;align-self:flex-end;max-width:100%}
+#list button{display:flex;align-items:center;gap:8px;width:fit-content;max-width:100%;min-height:28px;margin:0 0 3px auto;padding:2px 5px 2px 9px;background:var(--strip);text-align:right}
+#list button:hover{background:#292d32bd}
+#list button.selected{background:white;color:#14171b}
+#list .task-name{font-size:14px;font-weight:500;line-height:1.25}
+.pager{display:flex;align-items:center;gap:4px;align-self:flex-end;pointer-events:auto;background:var(--strip);padding-left:8px;font-size:13px;font-variant-numeric:tabular-nums}
+.pager button{width:28px;height:28px;padding:0;font-size:17px}
+.pager button:disabled{opacity:.4}
+@media(max-width:440px){
+  #controls .control-group button,#controls .back{padding-inline:4px;font-size:12px;min-width:24px}
+}
+#list .blip{width:18px;height:20px;font-size:15px}
+.empty{width:fit-content;margin:0 0 0 auto;padding:4px 9px;background:var(--strip);color:#e0e5e9}
+#controls{position:fixed;z-index:3;bottom:var(--edge);left:var(--edge);right:var(--edge);display:flex;align-items:center;justify-content:space-between;gap:8px;pointer-events:none}
+.control-group{display:flex;border:1px solid var(--line);background:var(--panel);pointer-events:auto}
+.control-group button,.back{display:grid;place-items:center;min-height:34px;padding:4px 10px;white-space:nowrap}
+.control-group button+button,.back{border-left:1px solid var(--line)}
+.back{font-size:12px;text-decoration:none}
+.back:hover{background:#ffffff1f}
+#zoom button{min-width:34px;font-size:18px}
+#credits{position:fixed;bottom:3px;right:var(--edge);z-index:3;background:#10151cd9;color:var(--muted);padding:1px 5px;font-size:10px}
+#card,#err{position:absolute;left:var(--edge);z-index:2;background:var(--panel);border:1px solid var(--line);cursor:auto}
+#card{bottom:calc(var(--edge) + 43px);width:min(360px,calc(100% - 2 * var(--edge)));padding:12px 14px;border-left:3px solid var(--role)}
+#card h2{margin:2px 26px 5px 0;font-size:clamp(18px,1.6vw,22px);font-weight:600;line-height:1.2}
+#card small{font-weight:500;letter-spacing:.09em}
+#card small,#card .location{color:var(--muted)}
+#card p{margin:7px 0 9px}
+#card button{padding:4px 9px}
+#card .close{float:right;font-size:16px}
+#err{top:calc(var(--edge) + 50px);max-width:calc(100% - 2 * var(--edge));padding:8px 10px}
+
+@media(max-width:720px){
+  .masthead{gap:7px}
+  .masthead span{font-size:9px}
+  #missions{top:auto;left:var(--edge);width:auto;height:var(--panel-height)}
+  .mission-tools{padding:4px 10px 2px}
+  #list button{min-height:34px}
+  #card{bottom:calc(var(--edge) + 49px + var(--panel-height));max-height:31dvh;overflow:auto}
+}
+@media(max-width:370px){
+  .control-group button,.back{padding-inline:6px}
+  #zoom button{min-width:27px}
+}
+</style>
+</head>
+<body>
+<main id="map" data-layer="atlas" aria-label="洛圣都任务地图">
+  <div id="tiles" aria-hidden="true"></div>
+  <div id="pins"></div>
+  <article id="card" hidden></article>
+  <div id="err" role="status" hidden>地图加载失败，请检查网络或切换底图。<a href="https://www.gamepressure.com/gtav/strangers-and-freaks-missions/ze54e0" target="_blank" rel="noopener">查看任务原图 ↗</a></div>
+</main>
+<header class="masthead">
+  <h1>单机成就地图</h1>
+  <span>GTA V / 故事模式</span>
+</header>
+<aside id="missions" aria-label="任务地点">
+  <div class="mission-tools" hidden>
+    <input id="q" type="search" placeholder="搜索任务、角色或地区" aria-label="搜索任务、角色或地区">
+    <span id="count" aria-live="polite"></span>
+  </div>
+  <nav id="tabs" aria-label="任务类别" hidden></nav>
+  <div id="list"></div>
+  <div class="pager">
+    <span id="positionText" aria-live="polite"></span>
+    <button id="prevTask" aria-label="上一项">⌃</button>
+    <button id="nextTask" aria-label="下一项">⌄</button>
+  </div>
+</aside>
+<nav id="controls" aria-label="地图操作">
+  <div class="control-group">
+    <button id="road" class="on" aria-pressed="true">街道</button>
+    <button id="sat" aria-pressed="false">卫星</button>
+    <button id="fit">全岛</button>
+    <button id="city">市区</button>
+    <button id="filters" aria-expanded="false">筛选</button>
+  </div>
+  <div class="control-group" id="zoom">
+    <button id="plus" aria-label="放大">＋</button>
+    <button id="minus" aria-label="缩小">−</button>
+    <a class="back" href="/projects.html">返回项目</a>
+  </div>
+</nav>
+<footer id="credits">近似起点 · <a href="https://github.com/VIRUXE/gtav-map-tiles" target="_blank" rel="noopener">Rockstar Games / VIRUXE</a> · <a href="https://www.gamepressure.com/gtav/strangers-and-freaks-missions/ze54e0" target="_blank" rel="noopener">任务对照 ↗</a></footer>
+<script>
+const data=[
+['拖车帮忙','童雅','草莓区 · 富兰克林旧家对面',-14,-1435,'莱斯特前优先做。到街对面的便利店旁找童雅。共 5 次，后续没有图标时主动打给她。'],
+['轮班工作','阿浩','草莓区 · 奥林匹克高速桥下',86,-1390,'完成首次拖车后，晚上 20:00 至次日 05:00 找靠在跑车旁的阿浩，赢得街头赛。'],
+['狗仔队','贝佛利','西好麦坞 · 日蚀大道一带',-1015,490,'在路旁找拿相机的贝佛利。继续追完偷拍、合作、王室、酒驾和收尾任务。'],
+['草根运动','巴瑞','纺织城 · 服装店附近',323,-930,'用富兰克林接洽，按短信找两辆车，再去市政厅完成静坐。另两位主角的幻觉任务可跳。'],
+['风险评估','多姆','好麦坞山 · 山间步道',-760,870,'在步道找吠叫的狗，跟它找到多姆。完成全部 13 次跳伞后去水坝做第四次任务。'],
+['锻炼魔人','玛丽安','佩立托湾 · 北端半岛',-15,6820,'用富兰克林在海边找玛丽安，完成游泳、骑车和跑步三项赛。'],
+['遥远的地方','欧米伽','沙滩海岸 · 东侧荒地',1435,3665,'完成「出名或出丑」后找拿仪器的欧米伽。集齐 50 个飞船零件，再去风车农场交付。'],
+['好麦坞的明星','德雷福斯','好麦坞山 · 豪宅泳池',-1050,790,'集齐 50 张信件残片后切换富兰克林，在豪宅后院找导演。'],
+['星探','彼得','好麦坞 · 好麦坞大道',900,-180,'购买市中心出租车公司后留意私人载客电话。此处为房产位置，接单地点随电话变化。',1,'富兰克林'],
+['暴走','乡巴佬','大丛林 · 68 号公路酒铺',500,3098,'用崔佛找到酒铺外的两人，完成全部 5 场暴走。后续看骷髅标记。',1,'崔佛'],
+['逃犯追踪','茉德','葡萄籽镇南 · 拖车屋',2468,4102,'查收邮件后追捕目标，至少活捉并送回一名。建议第一名就活捉。',1,'崔佛'],
+['真理之路','埃普西隆','拉通峡谷 · 土路尽头',-1615,5260,'先用麦克在游戏手机访问 epsilonprogram.com 做测试，再去红色皮卡旁。完成整条教派线。',1,'麦克'],
+['邪教献祭','利他教','奇力耶德山 · 西侧营地',-1170,4920,'这是送达点。用崔佛接到可献祭的随机乘客后，改送山上的 A 标记，尽早完成一次。',1,'崔佛'],
+['军火走私','麦肯锡机场','葡萄籽镇 · 飞机库',2135,4780,'购买机库后各完成 5 次地面和空中运输。',1,'崔佛'],
+['核废料','声呐码头','佩立托湾西南 · 海岸码头',-1605,5258,'购买码头后驾驶潜艇收集 30 桶核废料。阿比盖尔的潜艇碎片任务可跳过。',1,'任意主角'],
+['好麦坞纪念品','奈杰尔','好麦坞山 · 路边',-1000,590,'纪念品系列可跳过，也可用于补任务金牌。',2,'崔佛'],
+['边境巡逻','民间巡逻队','大塞诺拉沙漠 · 约书亚路',970,2690,'这组巡逻任务没有独立成就。',2,'崔佛'],
+['猎物','克莱图斯','沙滩海岸 · 湖边住宅',1750,3820,'狩猎支线可跳过，想解锁狩猎活动再做。',2,'崔佛']
+]
+data[8].splice(0,4,'私人载客','出租车公司','东好麦坞 · 公司门口',900)
+data[11][3]=-1510;data[11][4]=4450
+
+
+
+const cats=['全部','100%进度','独立成就','可跳过']
+const roleColors={'富兰克林':'#a7e66d','麦克':'#8dd5ff','崔佛':'#ffab73','任意主角':'#eeeeee'}
+const achievementGlyphs=['◆','✦','◇','E','A','✧','◆']
+const done=new Set(JSON.parse(localStorage.getItem('ls18')||'[]'))
+const missionPanel=document.querySelector('#missions')
+const masthead=document.querySelector('.masthead')
+const mobileLayout=window.matchMedia('(max-width:720px)')
+let x,y,z,layer='atlas',cat=0,sel=-1,W,H,cityView=true
+
+function center(a,b,c){x=a;y=b;z=c;draw()}
+function mapArea(){
+  const panel=missionPanel.getBoundingClientRect()
+  const top=masthead.getBoundingClientRect().bottom+8
+  const right=mobileLayout.matches?W:panel.left-8
+  const bottom=mobileLayout.matches?panel.top-8:document.querySelector('#controls').getBoundingClientRect().top-8
+  return {width:right,height:Math.max(1,bottom-top),cx:right/2,cy:(top+bottom)/2,top}
+}
+function focusPoint(a,b,scale,cx,cy){
+  center(a+(W/2-cx)/scale,b+(cy-H/2)/scale,scale)
+}
+function view(city=cityView){
+  cityView=city
+  W=map.clientWidth
+  H=map.clientHeight
+  const area=mapArea()
+  map.style.setProperty('--focus-x',area.cx+'px')
+  map.style.setProperty('--focus-y',area.cy+'px')
+  const scale=Math.min(area.width/(city?4100:8600),area.height/(city?3950:11900))
+  focusPoint(city?-250:350,city?-430:2500,scale,area.cx,area.cy)
+}
+function focusMission(){
+  const [, , , a,b]=data[sel]
+  const area=mapArea()
+  const cy=mobileLayout.matches?area.top+area.height*.24:area.cy
+  focusPoint(a,b,.5,area.cx,cy)
+}
+let frame=0; const cache=new Map(); function draw(){if(!frame)frame=requestAnimationFrame(()=>{frame=0;paint()})} function paint(){
+// Reuse the current level until a 256px tile covers roughly 410 CSS pixels.
+let n=Math.min(5,Math.max(0,Math.floor(Math.log2(z/.02072*1.25)))),k=2**n,s=z/.02072/k,t=z/.0205/k,l=W/2-x*z-117.3*k*s,u=H/2+y*z-172.8*k*t
+const keep=new Set()
+const visible=[]
+const area=mapArea()
+for(let a=Math.max(0,Math.floor(-l/s/256));a<Math.min(k,(W-l)/s/256);a++)for(let b=Math.max(0,Math.floor(-u/t/256));b<Math.min(k,(H-u)/t/256);b++){
+  const dx=l+(a+.5)*s*256-area.cx
+  const dy=u+(b+.5)*t*256-area.cy
+  visible.push({a,b,distance:dx*dx+dy*dy})
+}
+visible.sort((first,second)=>first.distance-second.distance)
+for(const [index,{a,b}] of visible.entries()){
+let path=layer+'/'+n+'/'+a+'-'+b+'.webp',im=cache.get(path)
+if(!im){im=new Image;cache.set(path,im);im.decoding="async";im.fetchPriority=index<4?'high':'auto';im.id=path;im.draggable=false;let tries=0;im.onerror=()=>{if(++tries==1)im.src='https://raw.githubusercontent.com/VIRUXE/gtav-map-tiles/master/'+path;else if(tries==2)im.src='https://cdn.jsdelivr.net/gh/VIRUXE/gtav-map-tiles@master/'+path;else if(im.isConnected)err.hidden=false};im.src='https://viruxe.github.io/gtav-map-tiles/'+path;tiles.append(im)}
+if(!im.isConnected)tiles.append(im);keep.add(im);im.style.cssText='left:'+(l+a*s*256)+'px;top:'+(u+b*t*256)+'px;width:'+(256*s+.6)+'px;height:'+(256*t+.6)+'px'}
+for(let im of [...tiles.children])if(!keep.has(im))im.remove()
+if(cache.size>240)for(const [key,image] of cache){if(!image.isConnected)cache.delete(key);if(cache.size<=180)break} let used=[]
+for(let p of pins.children){let d=data[p.value],a=W/2+(d[3]-x)*z,b=H/2-(d[4]-y)*z,dx=a,dy=b,j=0
+while(used.some(([f,g])=>Math.hypot(f-a,g-b)<27)){j++;a=dx+Math.cos(j*2.4)*17*Math.sqrt(j);b=dy+Math.sin(j*2.4)*17*Math.sqrt(j)}
+used.push([a,b]);p.style.left=a+'px';p.style.top=b+'px'}
+}
+
+function render(){
+  count.textContent='已完成 '+done.size+' / '+data.length+' 组'
+  tabs.querySelectorAll('button').forEach((button,i)=>{
+    button.classList.toggle('on',cat===i)
+    button.setAttribute('aria-pressed',cat===i)
+  })
+  list.replaceChildren()
+  pins.replaceChildren()
+  card.hidden=sel<0
+  data.forEach(([name,who,loc,a,b,tip,c=0,role='富兰克林'],i)=>{
+    if((cat&&cat!==c+1)||![name,who,loc,role].join('').includes(q.value.trim()))return
+    const color=roleColors[role]
+    const glyph=done.has(i)?'✓':c===1?achievementGlyphs[i-8]:'?'
+    const badge='<span class="blip" aria-hidden="true" style="--role:'+color+'">'+glyph+'</span>'
+    const label=name+' · '+who+(done.has(i)?' · 已完成':'')
+    const row=document.createElement('button')
+    const pin=document.createElement('button')
+    row.value=i
+    row.style.setProperty('--role',color)
+    row.innerHTML='<b class="task-name">'+name+'</b>'+badge
+    row.classList.toggle('selected',i===sel || (sel<0 && !list.children.length))
+    row.setAttribute('aria-label',label+' · '+loc)
+    row.setAttribute('aria-pressed',i===sel)
+    pin.className='pin'+(i===sel?' active':'')
+    pin.value=i
+    pin.title=label+' · '+loc
+    pin.setAttribute('aria-label',pin.title)
+    pin.innerHTML=badge
+    pin.onclick=row.onclick=()=>{
+      sel=i
+      focusMission()
+      render()
+      list.querySelector('.selected')?.scrollIntoView({block:'nearest'})
+      card.querySelector('.close')?.focus({preventScroll:true})
+    }
+    list.append(row)
+    pins.append(pin)
+    if(i===sel){
+      card.style.setProperty('--role',color)
+      card.innerHTML='<button class="close" aria-label="关闭任务详情">×</button><small>'+cats[c+1]+' / '+role+'</small><h2>'+name+'</h2><div class="location">'+who+' · '+loc+'</div><p>'+tip+'</p><button class="on">'+(done.has(i)?'撤销完成':'标记整组完成')+'</button>'
+      card.querySelector('.close').onclick=closeMission
+      card.querySelector('.on').onclick=()=>{
+        if(done.has(sel))done.delete(sel)
+        else done.add(sel)
+        localStorage.setItem('ls18',JSON.stringify([...done]))
+        render()
+        card.querySelector('.on').focus({preventScroll:true})
+      }
+    }
+  })
+  const total=list.children.length
+  const current=Array.from(list.children).findIndex(row=>row.classList.contains('selected'))
+  positionText.textContent=(current+1)+' / '+total
+  prevTask.disabled=nextTask.disabled=total<2
+  if(!total)list.innerHTML='<p class="empty">没有匹配地点</p>'
+  if(sel<0)list.scrollTop=0
+  draw()
+}
+function stepTask(direction){
+  const rows=Array.from(list.querySelectorAll('button'))
+  const index=rows.findIndex(row=>row.classList.contains('selected'))
+  rows[(index+direction+rows.length)%rows.length]?.click()
+}
+prevTask.onclick=()=>stepTask(-1)
+nextTask.onclick=()=>stepTask(1)
+filters.onclick=()=>{
+  tabs.hidden=!tabs.hidden
+  document.querySelector('.mission-tools').hidden=tabs.hidden
+  filters.setAttribute('aria-expanded',String(!tabs.hidden))
+  if(!tabs.hidden)q.focus()
+}
+function closeMission(){
+  const previous=sel
+  sel=-1
+  render()
+  list.querySelector('button[value="'+previous+'"]')?.focus({preventScroll:true})
+}
+cats.forEach((label,i)=>{
+  const button=document.createElement('button')
+  button.textContent=label
+  button.onclick=()=>{
+    cat=i
+    sel=-1
+    view(false)
+    render()
+  }
+  tabs.append(button)
+})
+card.addEventListener('keydown',event=>{
+  if(event.key==='Escape')closeMission()
+})
+function zoomBy(f,a=0,b=0){let v=Math.max(.025,Math.min(1.8,z*f));center(x+a*(1/z-1/v),y-b*(1/z-1/v),v)}
+map.onwheel=e=>{e.preventDefault();zoomBy(e.deltaY>0?.8:1.25,e.clientX-map.offsetLeft-W/2,e.clientY-map.offsetTop-H/2)}
+let drag;map.onpointerdown=e=>{if(e.target.closest('button,article,footer,a'))return;map.setPointerCapture(e.pointerId);drag=[e.clientX,e.clientY,x,y]}
+map.onpointermove=e=>{if(drag)center(drag[2]-(e.clientX-drag[0])/z,drag[3]+(e.clientY-drag[1])/z,z)}
+map.onlostpointercapture=()=>drag=null
+plus.onclick=()=>zoomBy(1.6);minus.onclick=()=>zoomBy(.625)
+
+road.onclick=sat.onclick=e=>{
+  layer=e.currentTarget===road?'atlas':'satelite'
+  map.dataset.layer=layer
+  road.classList.toggle('on',layer==='atlas')
+  sat.classList.toggle('on',layer==='satelite')
+  road.setAttribute('aria-pressed',layer==='atlas')
+  sat.setAttribute('aria-pressed',layer==='satelite')
+  err.hidden=true
+  draw()
+}
+fit.onclick=city.onclick=e=>{sel=-1;view(e.currentTarget===city);render()}
+q.oninput=()=>{sel=-1;view(false);render()}
+window.onresize=()=>{
+  if(sel<0)view()
+  else {
+    W=map.clientWidth
+    H=map.clientHeight
+    focusMission()
+  }
+}
+view()
+render()
+</script>
+</body>
+</html>

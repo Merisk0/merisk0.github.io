@@ -1,3 +1,13 @@
+## 2026-12-22
+
+### Pause menu demo
+
+- Added a [blog demo](/demo-en.html) with a GTA V-inspired pause menu, solid backgrounds and green highlights. The original homepage is unchanged.
+- Home shows the six latest posts. Archive uses the same two-column layout for all posts. Search covers titles, summaries and tags, and restores the query and selection when you return from a post.
+- The reader now has a table of contents, reading progress and adjustable text size. Comments and replies can be added or deleted locally. They stay in the current browser.
+- Both languages now share the same navigation, project order, archive and reader. Encrypted posts retain their original Chinese text. Updated tags, series, personal pages and site statistics.
+- [Projects](/demo-en.html#projects) now run newest first. Added the Los Santos achievement map and Mirror Symmetry generator, with links to the tool, write-up and downloads.
+
 ## 2026-10-25
 
 ### Added

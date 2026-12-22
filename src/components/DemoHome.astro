@@ -1,0 +1,304 @@
+---
+import {getPosts, formatDate, listingSummary, postUrl, postTitle, postStats} from '../utils';
+import {SITE} from '../site';
+import {demoTag} from '../demo-i18n';
+const {en=false}=Astro.props;
+const lang=en?'en':'zh';
+const prefix=en?'en-':'';
+const posts = await getPosts();
+const tabs = en?[['latest','Latest'],['archive','Archive'],['projects','Projects'],['map','Map'],['about','More'],['search','Search']]:[
+  ['latest','最新文章'], ['archive','归档'], ['projects','项目'],
+  ['map','地图'], ['about','更多'], ['search','搜索']
+];
+const articles = posts.map(p => ({
+  title:postTitle(p,lang), url:postUrl(p).replace("/Articles/","./demo-read/"+prefix), summary:listingSummary(p,lang),
+  date:formatDate(p.data.date,'.'), tags:p.data.tags.map(tag=>demoTag(tag,en)).join(' / '),
+  info:p.data.protected?(en?'Encrypted':'已加密'):postStats(p).minutes+(en?' min':' 分钟'), action:en?'Read post':'阅读文章'
+}));
+function link(title:string,url:string,summary:string,info:string,date=""){
+  if(en){
+    url=url.replace('./demo-menu/','./demo-menu/en-').replace('./demo-read/','./demo-read/en-');
+    [title,summary]=english[title]??[title,summary];
+    if(info==='在线工具') info='Web';
+  }
+  return {title,url,summary,info,date,tags:'',action:en?'Open '+title:'打开'+title};
+}
+const english:Record<string,[string,string]>={
+ '洛圣都单机成就地图':['Los Santos achievement map','Find side missions by character and location and track your single-player progress.'],
+ '对称表情包生成器':['Mirror Symmetry','Mirror an image or GIF, adjust the axis and export a PNG or GIF. Processing stays in your browser.'],
+ 'Minecraft Texture Package':['Minecraft Texture Package','My texture pack and release notes.'],
+ 'Horizon 4 截图记录':['Horizon 4 gallery','In-game photography, cars and landscapes.'],
+ '博客运行状态':['Blog statistics','Post counts, yearly activity and build date.'],
+ '全部文章':['All posts','Browse every post by date, year or tag.'],
+ '标签':['Tags','Explore posts by topic.'],
+ '系列':['Series','Minecraft, games and literature.'],
+ '关于我':['About me','Hi, I’m Merisk, also known as 3arrow.'],
+ '近况':['Now','What I’m working on, playing and learning.'],
+ '设备与软件':['Setup','My everyday hardware and software.'],
+ '链接':['Links','Social accounts, email and code.'],
+ '博客状态':['Statistics','Post counts, yearly activity and build date.']
+};
+const map = link('洛圣都单机成就地图','./demo-menu/map.html','按角色和任务地点查找支线，记录 GTA V 单机成就进度。','GTA V','2026-12-22');
+const projects = [
+  link('对称表情包生成器','./tools/mirror-symmetry/index.html','拖入图片或 GIF，选择镜像方向，拖动对称轴，预览后导出 PNG 或 GIF。图片只在浏览器本地处理。','在线工具','2026-10-12'),
+  map,
+  link('Minecraft Texture Package','./demo-read/5.html','个人纹理包项目与更新日志。','Minecraft','2022-08-06'),
+  link('Horizon 4 截图记录','./demo-read/7.html','极限竞速：地平线 4 的车辆、风景和游戏摄影。','Forza','2023-08-06'),
+  link('博客运行状态','./demo-menu/status.html','查看博客的内容统计和运行情况。','Blog','2022-05-11')
+].sort((a,b)=>b.date.localeCompare(a.date));
+const mirrorIndex=projects.findIndex(project=>project.url==='./tools/mirror-symmetry/index.html');
+const profile = [
+  link('全部文章','./demo-menu/posts.html','按时间浏览所有文章，也可以按年份和标签查找。','POSTS'),
+  link('标签','./demo-menu/tags.html','按主题浏览文章。','TAGS'),
+  link('系列','./demo-menu/series.html','Minecraft、游戏记录与文学阅读。','SERIES'),
+  link('关于我','./demo-menu/about.html','你好，我是 Merisk，也用 3arrow 这个名字。','PROFILE'),
+  link('近况','./demo-menu/now.html','最近在忙什么、玩什么、学什么。','NOW'),
+  link('设备与软件','./demo-menu/uses.html','日常使用的硬件和工具。','SETUP'),
+  link('链接','./demo-menu/links.html','社交账号、邮箱和代码仓库。','LINKS'),
+  link('博客状态','./demo-menu/status.html','文章统计、年度分布与构建日期。','STATS'),
+  en?link('中文','./demo.html','阅读中文版。','ZH'):link('English','./demo-en.html','Read the English edition.','EN')
+];
+---
+<!doctype html>
+<html lang={en?'en':'zh-CN'}>
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<meta name="robots" content="noindex"/>
+<title>{SITE.title}{en?' · Pause menu':' · 暂停菜单'}</title>
+<link rel="icon" href="/img/icon-192.png"/>
+</head>
+<body>
+<header>
+  <h1>{SITE.title}</h1><a class="english" href={en?'./demo.html':'./demo-en.html'}>{en?'中文':'EN'}</a>
+  <div class="player"><div><strong>MERISK</strong><time></time><span>{posts.length} {en?'posts':'篇文章'}</span></div><img src="/img/head.jpg" alt="" width="72" height="72"/></div>
+</header>
+<nav aria-label={en?'Pause menu':'暂停菜单'}>
+  {tabs.map(([id,name])=><a href={'#'+id}>{name}</a>)}
+</nav>
+<main>
+  <form role="search" hidden>
+    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="m15 15 7 7"/></svg>
+    <input aria-label={en?'Search posts':'搜索文章'} type="search" autocomplete="off" placeholder={en?'Search titles, summaries or tags':'搜索标题、摘要或标签'} />
+    <output aria-live="polite"></output>
+  </form>
+  <div class="grid">
+    <div class="list">
+      <div class="rows" aria-label={en?'Menu items':'菜单选项'}>
+      {[...articles,...projects,...profile].map((entry,i)=>
+        <button type="button" hidden data-group={i<articles.length?'posts':i<articles.length+projects.length?'projects':'about'}
+          data-url={entry.url} data-summary={entry.summary} data-tags={entry.tags} data-action={entry.action} data-info={entry.info}>
+          <span>{entry.title}</span><small>{entry.date || entry.info}</small>
+        </button>)}
+      </div>
+      <div class="pager"><span id="count"></span><div><button aria-label={en?'Previous':'上一项'} id="prev">▲</button><button aria-label={en?'Next':'下一项'} id="next">▼</button></div></div>
+    </div>
+    <article aria-live="polite">
+      <h2></h2>
+      <div class="meta"></div>
+      <p></p>
+      <a id="open"></a>
+      <a id="guide" hidden href={'./demo-read/'+prefix+'mirror-symmetry-sticker.html?from=projects&item='+mirrorIndex}>{en?'Details & downloads':'项目介绍与下载'} ↗</a>
+    </article>
+  </div>
+  <div class="empty" hidden>{en?'No matches. ':'没有找到匹配的文章。'}<button type="button">{en?'Clear search':'清空搜索'}</button></div>
+</main>
+<footer>
+  <span>{en?'Tabs':'切换栏目'} <kbd>←</kbd> <kbd>→</kbd></span>
+  <span>{en?'Browse':'浏览'} <kbd>↑</kbd> <kbd>↓</kbd></span>
+  <a href="#search">{en?'Search':'搜索'} <kbd>/</kbd></a>
+  <a id="back" href="/">{en?'Exit':'返回原站'} <kbd>Esc</kbd></a>
+  <button id="confirm">{en?'Select':'选择'} <kbd>Enter</kbd></button>
+</footer>
+</body>
+</html>
+<script>
+const englishUI=document.documentElement.lang==='en';
+const tabs = [...document.querySelectorAll<HTMLAnchorElement>('nav a')];
+const rows = [...document.querySelectorAll<HTMLButtonElement>('.rows button')];
+const form = document.querySelector('form')!;
+const input = document.querySelector('input')!;
+const openLink = document.querySelector<HTMLAnchorElement>('#open')!;
+const back = document.querySelector<HTMLAnchorElement>('#back')!;
+const confirm = document.querySelector<HTMLButtonElement>('#confirm')!;
+const empty = document.querySelector<HTMLElement>('.empty')!;
+const grid = document.querySelector<HTMLElement>('.grid')!;
+const title = document.querySelector('h2')!;
+const pageTitle = document.title;
+let tab = 0;
+let visible: HTMLButtonElement[] = [];
+let selected = 0;
+
+function select(index:number, focus=false){
+  if(!visible.length) return;
+  selected=(index+visible.length)%visible.length;
+  const row=visible[selected];
+  for(const item of visible){
+    item.setAttribute('aria-pressed',String(item===row));
+    item.tabIndex=item===row?0:-1;
+  }
+  title.textContent=row.querySelector('span')!.textContent;
+  document.querySelector('.meta')!.textContent=[row.dataset.info,row.dataset.tags].filter(Boolean).join('   /   ');
+  document.querySelector('article p')!.textContent=row.dataset.summary!;
+  openLink.href=row.dataset.url!;
+  document.querySelector('#guide')!.toggleAttribute('hidden',row.dataset.url!=='./tools/mirror-symmetry/index.html');
+  if(row.dataset.url?.startsWith('./demo-read/')){
+    const params=new URLSearchParams({from:tabs[tab].hash.slice(1),item:String(selected)});
+    if(!form.hidden) params.set('q',input.value);
+    openLink.search=params.toString();
+  }
+  openLink.textContent=row.dataset.action!+'  →';
+  document.querySelector('#count')!.textContent=(selected+1)+' / '+visible.length;
+  if(focus) row.focus({preventScroll:true});
+  const list=row.parentElement!;
+  if(row.offsetTop<list.scrollTop) list.scrollTop=row.offsetTop;
+  if(row.offsetTop+row.offsetHeight>list.scrollTop+list.clientHeight)
+    list.scrollTop=row.offsetTop+row.offsetHeight-list.clientHeight;
+}
+function filter(){
+  const mode=tabs[tab].hash;
+  const terms=input.value.trim().toLowerCase().split(/\s+/);
+  visible=rows.filter(row=>{
+    const group=row.dataset.group;
+    if(mode==='#about') return group==='about';
+    if(mode==='#projects') return group==='projects';
+    if(mode==='#map') return group==='projects' && row.dataset.url?.endsWith('map.html');
+    if(group!=='posts') return false;
+    if(mode!=='#search') return true;
+    const haystack=[row.querySelector('span')!.textContent,row.dataset.summary,row.dataset.tags].join(' ').toLowerCase();
+    return terms.every(word=>haystack.includes(word));
+  });
+  if(mode==='#latest') visible=visible.slice(0,6);
+  for(const row of rows) row.hidden=!visible.includes(row);
+  grid.hidden=confirm.disabled=!visible.length;
+  empty.hidden=!!visible.length;
+  document.querySelector('output')!.textContent=visible.length+(englishUI?' posts':' 篇');
+  document.querySelector('.pager')!.toggleAttribute('hidden',visible.length<2);
+  select(0);
+}
+function render(){
+  tab=Math.max(0,tabs.findIndex(t=>!!t.hash && t.hash===location.hash));
+  tabs.forEach((t,i)=>i===tab?t.setAttribute('aria-current','page'):t.removeAttribute('aria-current'));
+  document.title=tabs[tab].textContent+' · '+pageTitle;
+  document.querySelector<HTMLAnchorElement>('.english')!.hash=tabs[tab].hash;
+  form.hidden=tabs[tab].hash!=='#search';
+  back.href=tab?'#latest':'/';
+  back.firstChild!.textContent=englishUI?(tab?'Back ':'Exit '):(tab?'返回 ':'返回原站 ');
+  filter();
+  if(!form.hidden) input.focus({preventScroll:true});
+  window.scrollTo(0,0);
+}
+rows.forEach(row=>row.onclick=()=>{
+  select(visible.indexOf(row));
+  if(matchMedia('(max-width: 740px)').matches) title.scrollIntoView({block:'nearest'});
+});
+document.querySelector<HTMLButtonElement>('#prev')!.onclick=()=>select(selected-1);
+document.querySelector<HTMLButtonElement>('#next')!.onclick=()=>select(selected+1);
+empty.querySelector('button')!.onclick=()=>{input.value='';filter();input.focus()};
+input.oninput=filter;
+form.onsubmit=e=>{e.preventDefault();if(visible.length)openLink.click()};
+confirm.onclick=()=>openLink.click();
+document.addEventListener('keydown',e=>{
+  if(e.altKey||e.metaKey||e.ctrlKey||e.isComposing) return;
+  if(e.key==='Escape'){
+    e.preventDefault();
+    if(e.target===input && input.value){input.value='';filter()}
+    else back.click();
+    return;
+  }
+  if(e.key==='ArrowDown'||e.key==='ArrowUp'){
+    e.preventDefault();select(selected+(e.key==='ArrowDown'?1:-1),true);return;
+  }
+  if(e.target===input) return;
+  if(e.key==='/'){e.preventDefault();location.hash='search';input.focus();return}
+  if(e.key==='ArrowLeft'||e.key==='ArrowRight'){
+    e.preventDefault();
+    const next=tabs[(tab+tabs.length+(e.key==='ArrowRight'?1:-1))%tabs.length];
+    next.focus();next.click();
+  }
+  if(e.key==='Enter' && visible.length && (e.target===document.body || e.target===tabs[tab] || e.target===visible[selected])){
+    e.preventDefault();openLink.click();
+  }
+});
+window.addEventListener('hashchange',render);
+const initial=new URLSearchParams(location.search);
+input.value=initial.get('q') ?? '';
+render();
+const item=Number(initial.get('item'));
+if(Number.isInteger(item)&&item>=0&&item<visible.length) select(item);
+function clock(){
+  document.querySelector('time')!.textContent=new Date().toLocaleString(englishUI?'en-GB':'zh-CN',{weekday:'long',hour:'2-digit',minute:'2-digit',hour12:false});
+}
+clock();setInterval(clock,10000);
+</script>
+<style>
+.english{margin:0 auto 0 14px;background:#151515;color:var(--accent);padding:5px 8px;font-size:14px;font-weight:bold}
+.english:hover{background:white;color:black}
+@media(max-width:460px){.english{margin-left:5px;font-size:12px;padding:4px}.player img{display:none}}
+
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{--accent:#8cd4ac;--panel:#101112;margin:auto;width:min(86%,1250px);min-height:100svh;padding:7vh 0 5vh;display:flex;flex-direction:column;background:#292b2c;color:#fff;font:17px Arial,"Microsoft YaHei",sans-serif}
+button,input,a{font:inherit;color:inherit;border:0;background:none;text-decoration:none}
+button,a{cursor:pointer}
+header,.player,footer,.pager,.rows button,form{display:flex;align-items:center;justify-content:space-between}
+h1{font:700 clamp(44px,5.3vw,82px)/1 Arial;letter-spacing:-.065em;margin:0;text-shadow:2px 3px #111}
+.player{text-align:right;gap:14px;line-height:1.25;font-weight:bold;text-shadow:1px 2px #111}
+.player strong{font:22px Impact,"Arial Narrow",sans-serif}
+time,.player span{display:block;font-size:15px}
+.player span{color:var(--accent)}
+img{object-fit:cover;border:3px solid #fff}
+nav{display:grid;grid-template-columns:repeat(6,1fr);gap:4px;margin:4vh 0 2.6vh}
+nav a{text-align:center;background:#111213;color:#ddd;padding:11px 0;font-size:clamp(17px,1.55vw,23px);font-weight:700}
+nav a:hover,.rows button:hover,footer>*:hover,.pager button:hover{background:#444}
+nav a[aria-current],.rows button[aria-pressed=true]{background:white;color:#101112}
+nav a[aria-current]{box-shadow:0 -6px var(--accent)}
+:focus-visible{outline:3px solid var(--accent);outline-offset:-3px}
+main{flex:1}
+.grid{display:grid;grid-template-columns:37% 1fr;gap:12px;align-items:start}
+.list,article{min-width:0}
+.rows{position:relative;max-height:49vh;overflow:auto;scrollbar-width:thin;scrollbar-color:#888 #111}
+.rows button{width:100%;gap:12px;padding:0 16px;height:clamp(46px,6.2vh,62px);background:var(--panel);text-align:left;font-weight:bold}
+.rows button+button{border-top:1px solid #333}
+.rows span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+small{font:14px Arial;white-space:nowrap;font-variant-numeric:tabular-nums;opacity:.8}
+.pager{margin-top:5px;background:#111;padding-left:16px;font-size:15px}
+.pager button{padding:9px 15px;font-size:14px}
+article{padding:clamp(20px,2.3vw,38px);background:var(--panel);overflow-wrap:anywhere}
+h2{margin:0;font-size:clamp(28px,3vw,48px);line-height:1.24;letter-spacing:-.035em}
+.meta{margin:18px 0 0;color:var(--accent);font-weight:bold;font-size:15px;border-bottom:1px solid #555;padding-bottom:18px}
+p{line-height:1.85;color:#ddd;margin:18px 0 32px}
+#guide{display:inline-block;padding:12px;color:var(--accent);font-weight:bold}
+#guide:hover{text-decoration:underline}
+#open,.empty button{display:inline-block;font-weight:bold;background:white;color:#111;padding:11px 19px}
+#open:hover,.empty button:hover{background:var(--accent)}
+form{background:white;color:#111;padding:0 18px;gap:14px;margin-bottom:12px}
+input{flex:1;min-width:0;padding:16px 0}
+form:focus-within{box-shadow:inset 0 -4px var(--accent)}
+input:focus-visible{outline:none}
+output{font-weight:bold;white-space:nowrap}
+.empty{padding:26px;background:var(--panel)}
+footer{justify-content:flex-end;margin-top:5vh;font-size:15px;flex-wrap:wrap}
+footer>*{background:#090909;padding:9px 12px}
+kbd{display:inline-block;font:bold 14px Arial;background:white;color:black;padding:2px 6px;min-width:24px;text-align:center;border-radius:3px;margin-left:4px;box-shadow:0 2px #aaa}
+button:disabled{opacity:.5;cursor:default}
+@media(max-width:1050px){body{width:92%}.grid{grid-template-columns:42% 1fr}.rows button{font-size:15px;padding:0 10px}small{font-size:12px}}
+@media(max-width:740px){
+body{padding:4vh 0 3vh;font-size:15px}
+h1{font-size:clamp(28px,8vw,44px)}
+.player{gap:7px}.player strong{font-size:15px}time,.player span{font-size:11px}
+img{width:46px;height:46px}
+nav{grid-template-columns:repeat(3,1fr);row-gap:9px;margin:26px 0 14px}
+nav a{font-size:16px;padding:9px 0}
+.grid{display:flex;flex-direction:column;gap:9px}
+.list,article{width:100%}
+.rows{max-height:clamp(138px,26svh,230px)}
+.rows button{height:46px}
+h2{font-size:23px}.meta{margin-top:12px;padding-bottom:12px;font-size:13px}
+p{margin:12px 0 18px}
+footer span,kbd{display:none}
+footer{margin-top:18px}
+footer>*{flex:1;text-align:center;padding:12px 4px}
+form{gap:8px;padding:0 10px}input{font-size:16px}
+}
+</style>
