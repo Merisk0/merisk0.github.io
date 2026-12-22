@@ -93,6 +93,32 @@ h1{margin:0;font-size:clamp(16px,2vw,24px);font-weight:650;line-height:1.2}
   .control-group button,.back{padding-inline:6px}
   #zoom button{min-width:27px}
 }
+
+.embedded .masthead,.embedded .back{display:none}
+.embedded{--edge:14px;--panel:#080909df}
+.embedded #map{background:#161919}
+.embedded #map[data-layer="atlas"] #tiles{filter:grayscale(1) brightness(.59) contrast(5) brightness(.88)}
+.embedded #map::after{display:none}
+.embedded #missions{--strip:#060707ca}
+.embedded #list button{min-height:26px;padding:3px 8px 3px 12px}
+.embedded #list .task-name{font-weight:650}
+.embedded #list button.selected{border-left:4px solid #91d9b1}
+.embedded #credits{bottom:0;font-size:9px}
+.embedded #controls{bottom:18px}
+.embedded #card{max-height:45%;overflow:auto}
+.embedded #err{max-width:52%;font-size:12px}
+.embedded #map:before{content:"";position:absolute;left:var(--focus-x);top:var(--focus-y);transform:translate(-50%,-50%);width:27px;height:27px;pointer-events:none;z-index:1;background:linear-gradient(white,white) center/100% 2px no-repeat,linear-gradient(white,white) center/2px 100% no-repeat;filter:drop-shadow(0 1px 2px black);opacity:.75}
+.embedded #map:has(.active):before{display:none}
+@media(max-width:720px){
+ .embedded{--edge:7px;--panel-height:min(35dvh,230px)}
+ .embedded #missions{bottom:60px}
+ .embedded #list button{min-height:32px}
+ .embedded #card{bottom:calc(64px + var(--panel-height));max-height:32dvh}
+ .embedded #err{max-width:94%;top:46px}
+ .embedded #controls{gap:3px}
+ .embedded #controls button{font-size:12px;padding:3px;min-width:23px}
+ .embedded #tabs button{padding:4px;font-size:11px}
+}
 </style>
 </head>
 <body>
@@ -135,6 +161,11 @@ h1{margin:0;font-size:clamp(16px,2vw,24px);font-weight:650;line-height:1.2}
 </nav>
 <footer id="credits">近似起点 · <a href="https://github.com/VIRUXE/gtav-map-tiles" target="_blank" rel="noopener">Rockstar Games / VIRUXE</a> · <a href="https://www.gamepressure.com/gtav/strangers-and-freaks-missions/ze54e0" target="_blank" rel="noopener">任务对照 ↗</a></footer>
 <script>
+const options=new URLSearchParams(location.search)
+const embedded=options.has('embed') && window.parent!==window
+const english=options.get('lang')==='en'
+document.documentElement.classList.toggle('embedded',embedded)
+const storageKey=options.has('demo')?'demo-ls18':'ls18'
 const data=[
 ['拖车帮忙','童雅','草莓区 · 富兰克林旧家对面',-14,-1435,'莱斯特前优先做。到街对面的便利店旁找童雅。共 5 次，后续没有图标时主动打给她。'],
 ['轮班工作','阿浩','草莓区 · 奥林匹克高速桥下',86,-1390,'完成首次拖车后，晚上 20:00 至次日 05:00 找靠在跑车旁的阿浩，赢得街头赛。'],
@@ -160,10 +191,45 @@ data[11][3]=-1510;data[11][4]=4450
 
 
 
-const cats=['全部','100%进度','独立成就','可跳过']
+if(english){
+  document.documentElement.lang='en'
+  const names=['Pulling Favors','Shift Work','Paparazzo','Grass Roots','Risk Assessment','Exercising Demons','Far Out','A Starlet in Vinewood','Private Fare','Rampage','Bail Bonds','Seeking the Truth','Altruist Cult','Arms Traffic','Nuclear Waste','Vinewood Souvenirs','The Civil Border Patrol','Fair Game']
+  const people=['Tonya','Hao','Beverly','Barry','Dom','Mary-Ann','Omega','Dreyfuss','Downtown Cab Co.','Rednecks','Maude','Epsilon','Altruists','McKenzie Field','Sonar Dock','Nigel','Civil Border Patrol','Cletus']
+  const areas=['Strawberry','Olympic Freeway','West Vinewood','Textile City','Vinewood Hills','Paleto Bay','Sandy Shores','Vinewood Hills','East Vinewood','Route 68','Grapeseed','Raton Canyon','Mount Chiliad','Grapeseed','Paleto Cove','Vinewood Hills','Grand Senora Desert','Sandy Shores']
+  const hints=[
+    'Meet Tonya across from Franklin’s old house. Complete five towing jobs and call her if the marker disappears.',
+    'After the first towing job, meet Hao between 20:00 and 05:00 and win the race.',
+    'Meet the photographer beside the road and follow his mission chain.',
+    'Collect two cars for Barry as Franklin, then visit City Hall. The other two characters’ hallucinations are optional.',
+    'Follow the dog on the trail. Finish all 13 parachute jumps before visiting the dam.',
+    'Meet Mary-Ann near the beach for a swim, bike ride and run.',
+    'After Fame or Shame, meet Omega, collect 50 spaceship parts and head to the wind farm.',
+    'Collect 50 letter scraps, switch to Franklin and find Dreyfuss by the pool.',
+    'Buy Downtown Cab Co. and answer a private fare call. This marker shows the business, not the pickup.',
+    'Meet two men near the liquor store as Trevor. Complete all five rampages.',
+    'Check Maude’s emails. Bring at least one bounty back alive.',
+    'Take the test on epsilonprogram.com as Michael, then find the red truck and complete the chain.',
+    'As Trevor, deliver an eligible passenger to the camp marked here.',
+    'Buy the hangar and complete five ground and five air deliveries.',
+    'Buy the dock and use the sub to collect 30 barrels. Submarine pieces are optional.',
+    'Optional souvenir missions can help with gold medals.',
+    'These patrol missions have no separate achievement.',
+    'Optional hunting missions start here.'
+  ]
+  data.forEach((task,i)=>{task[0]=names[i];task[1]=people[i];task[2]=areas[i];task[5]=hints[i]})
+  const buttons={road:'Street',sat:'Satellite',fit:'Island',city:'City',filters:'Filter'}
+  for(const [id,label] of Object.entries(buttons))document.getElementById(id).textContent=label
+  q.placeholder='Search missions'
+  err.firstChild.textContent='Map unavailable. Try another layer. '
+  err.querySelector('a').textContent='Mission guide ↗'
+  credits.firstChild.textContent='Approx. starts · '
+  credits.lastElementChild.textContent='Guide ↗'
+}
+const cats=english?['All','100%','Achievements','Optional']:['全部','100%进度','独立成就','可跳过']
 const roleColors={'富兰克林':'#a7e66d','麦克':'#8dd5ff','崔佛':'#ffab73','任意主角':'#eeeeee'}
 const achievementGlyphs=['◆','✦','◇','E','A','✧','◆']
-const done=new Set(JSON.parse(localStorage.getItem('ls18')||'[]'))
+let done=new Set()
+try{done=new Set(JSON.parse(localStorage.getItem(storageKey)||'[]'))}catch{}
 const missionPanel=document.querySelector('#missions')
 const masthead=document.querySelector('.masthead')
 const mobileLayout=window.matchMedia('(max-width:720px)')
@@ -220,7 +286,7 @@ used.push([a,b]);p.style.left=a+'px';p.style.top=b+'px'}
 }
 
 function render(){
-  count.textContent='已完成 '+done.size+' / '+data.length+' 组'
+  count.textContent=english?done.size+' / '+data.length+' done':'已完成 '+done.size+' / '+data.length+' 组'
   tabs.querySelectorAll('button').forEach((button,i)=>{
     button.classList.toggle('on',cat===i)
     button.setAttribute('aria-pressed',cat===i)
@@ -229,11 +295,12 @@ function render(){
   pins.replaceChildren()
   card.hidden=sel<0
   data.forEach(([name,who,loc,a,b,tip,c=0,role='富兰克林'],i)=>{
-    if((cat&&cat!==c+1)||![name,who,loc,role].join('').includes(q.value.trim()))return
+    if((cat&&cat!==c+1)||![name,who,loc,role].join('').toLowerCase().includes(q.value.trim().toLowerCase()))return
     const color=roleColors[role]
+    if(english) role=({'富兰克林':'Franklin','麦克':'Michael','崔佛':'Trevor','任意主角':'Any protagonist'})[role]
     const glyph=done.has(i)?'✓':c===1?achievementGlyphs[i-8]:'?'
     const badge='<span class="blip" aria-hidden="true" style="--role:'+color+'">'+glyph+'</span>'
-    const label=name+' · '+who+(done.has(i)?' · 已完成':'')
+    const label=name+' · '+who+(done.has(i)?(english?' · Complete':' · 已完成'):'')
     const row=document.createElement('button')
     const pin=document.createElement('button')
     row.value=i
@@ -258,12 +325,12 @@ function render(){
     pins.append(pin)
     if(i===sel){
       card.style.setProperty('--role',color)
-      card.innerHTML='<button class="close" aria-label="关闭任务详情">×</button><small>'+cats[c+1]+' / '+role+'</small><h2>'+name+'</h2><div class="location">'+who+' · '+loc+'</div><p>'+tip+'</p><button class="on">'+(done.has(i)?'撤销完成':'标记整组完成')+'</button>'
+      card.innerHTML='<button class="close" aria-label="关闭任务详情">×</button><small>'+cats[c+1]+' / '+role+'</small><h2>'+name+'</h2><div class="location">'+who+' · '+loc+'</div><p>'+tip+'</p><button class="on">'+(english?(done.has(i)?'Undo':'Mark complete'):(done.has(i)?'撤销完成':'标记整组完成'))+'</button>'
       card.querySelector('.close').onclick=closeMission
       card.querySelector('.on').onclick=()=>{
         if(done.has(sel))done.delete(sel)
         else done.add(sel)
-        localStorage.setItem('ls18',JSON.stringify([...done]))
+        try{localStorage.setItem(storageKey,JSON.stringify([...done]))}catch{}
         render()
         card.querySelector('.on').focus({preventScroll:true})
       }
@@ -273,7 +340,7 @@ function render(){
   const current=Array.from(list.children).findIndex(row=>row.classList.contains('selected'))
   positionText.textContent=(current+1)+' / '+total
   prevTask.disabled=nextTask.disabled=total<2
-  if(!total)list.innerHTML='<p class="empty">没有匹配地点</p>'
+  if(!total)list.innerHTML=english?'<p class="empty">No results</p>':'<p class="empty">没有匹配地点</p>'
   if(sel<0)list.scrollTop=0
   draw()
 }
@@ -307,8 +374,20 @@ cats.forEach((label,i)=>{
   }
   tabs.append(button)
 })
-card.addEventListener('keydown',event=>{
-  if(event.key==='Escape')closeMission()
+window.addEventListener('message',event=>{
+  if(embedded && event.source===parent && event.data?.type==='step')stepTask(event.data.direction===1?1:-1)
+})
+window.addEventListener('keydown',event=>{
+  if(event.altKey||event.metaKey||event.ctrlKey||event.isComposing)return
+  const key=event.key==='F'?'f':event.key
+  if(key==='Escape' && event.target===q){q.blur();filters.click();return}
+  if(event.target===q)return
+  if(key==='Escape' && sel>=0){closeMission();return}
+  if(key==='ArrowUp'||key==='ArrowDown'){event.preventDefault();stepTask(key==='ArrowDown'?1:-1);return}
+  if(embedded && ['Escape','f','ArrowLeft','ArrowRight'].includes(key)){
+    event.preventDefault()
+    parent.postMessage({type:'atlas-key',key},'*')
+  }
 })
 function zoomBy(f,a=0,b=0){let v=Math.max(.025,Math.min(1.8,z*f));center(x+a*(1/z-1/v),y-b*(1/z-1/v),v)}
 map.onwheel=e=>{e.preventDefault();zoomBy(e.deltaY>0?.8:1.25,e.clientX-map.offsetLeft-W/2,e.clientY-map.offsetTop-H/2)}

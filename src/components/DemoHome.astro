@@ -89,6 +89,8 @@ const profile = [
   {tabs.map(([id,name])=><a href={'#'+id}>{name}</a>)}
 </nav>
 <main>
+  <iframe id="atlas" hidden title={en?'Los Santos mission map':'洛圣都任务地图'}
+    data-src={'/tools/gta-v-map/index.html?embed=1&lang='+lang+(live?'':'&demo=1')}></iframe>
   <form role="search" hidden>
     <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="m15 15 7 7"/></svg>
     <input aria-label={en?'Search posts':'搜索文章'} type="search" autocomplete="off" placeholder={en?'Search titles, summaries or tags':'搜索标题、摘要或标签'} />
@@ -116,6 +118,7 @@ const profile = [
   <div class="empty" hidden>{en?'No matches. ':'没有找到匹配的文章。'}<button type="button">{en?'Clear search':'清空搜索'}</button></div>
 </main>
 <footer>
+  <button id="expand" hidden>{en?'Full screen':'全屏地图'} <kbd>F</kbd></button>
   <span>{en?'Tabs':'切换栏目'} <kbd>←</kbd> <kbd>→</kbd></span>
   <span>{en?'Browse':'浏览'} <kbd>↑</kbd> <kbd>↓</kbd></span>
   <a href="#search">{en?'Search':'搜索'} <kbd>/</kbd></a>
@@ -138,6 +141,25 @@ const openLink = document.querySelector<HTMLAnchorElement>('#open')!;
 const back = document.querySelector<HTMLAnchorElement>('#back')!;
 const confirm = document.querySelector<HTMLButtonElement>('#confirm')!;
 const empty = document.querySelector<HTMLElement>('.empty')!;
+const atlas=document.querySelector<HTMLIFrameElement>('#atlas')!;
+const expand=document.querySelector<HTMLButtonElement>('#expand')!;
+function toggleMap(){
+  const full=document.body.classList.toggle('full-map');
+  expand.firstChild!.textContent=full?(englishUI?'Exit full screen ':'退出全屏 '):(englishUI?'Full screen ':'全屏地图 ');
+  expand.setAttribute('aria-pressed',String(full));
+  if(full) atlas.focus();
+}
+expand.onclick=toggleMap;
+function mapKey(key:string){
+  if(key==='Escape'){
+    if(document.body.classList.contains('full-map')) toggleMap();
+    else back.click();
+  }else if(key==='f')toggleMap();
+  else if(key==='ArrowLeft'||key==='ArrowRight')tabs[tab+(key==='ArrowLeft'?-1:1)]?.click();
+}
+window.addEventListener('message',event=>{
+  if(event.source===atlas.contentWindow && !atlas.hidden && event.data?.type==='atlas-key') mapKey(event.data.key);
+});
 const grid = document.querySelector<HTMLElement>('.grid')!;
 const title = document.querySelector('h2')!;
 const pageTitle = document.title;
@@ -181,7 +203,7 @@ function filter(){
     const group=row.dataset.group;
     if(mode==='#about') return group==='about';
     if(mode==='#projects') return group==='projects';
-    if(mode==='#map') return group==='projects' && row.dataset.url?.endsWith('map.html');
+
     if(group!=='posts') return false;
     if(mode!=='#search') return true;
     const haystack=[row.querySelector('span')!.textContent,row.dataset.summary,row.dataset.tags].join(' ').toLowerCase();
@@ -204,7 +226,16 @@ function render(){
   back.hidden=live && !tab;
   back.href=tab?'#latest':document.body.dataset.home!;
   back.firstChild!.textContent=englishUI?(tab?'Back ':'Exit '):(tab?'返回 ':'返回原站 ');
-  filter();
+  const showMap=tabs[tab].hash==='#map';
+  if(!showMap && document.body.classList.contains('full-map'))toggleMap();
+  document.body.classList.toggle('map-tab',showMap);
+  expand.hidden=atlas.hidden=!showMap;
+  confirm.hidden=showMap;
+  if(showMap){
+    visible=[];
+    grid.hidden=empty.hidden=true;
+    if(!atlas.hasAttribute('src')) atlas.src=atlas.dataset.src!;
+  }else filter();
   if(!form.hidden) input.focus({preventScroll:true});
   window.scrollTo(0,0);
 }
@@ -220,6 +251,12 @@ form.onsubmit=e=>{e.preventDefault();if(visible.length)openLink.click()};
 confirm.onclick=()=>openLink.click();
 document.addEventListener('keydown',e=>{
   if(e.altKey||e.metaKey||e.ctrlKey||e.isComposing) return;
+  if(!atlas.hidden && ['Escape','f','F','ArrowUp','ArrowDown'].includes(e.key)){
+    e.preventDefault();
+    if(e.key.startsWith('Arrow'))atlas.contentWindow?.postMessage({type:'step',direction:e.key==='ArrowUp'?-1:1},'*');
+    else mapKey(e.key==='F'?'f':e.key);
+    return;
+  }
   if(e.key==='Escape'){
     e.preventDefault();
     if(e.target===input && input.value){input.value='';filter()}
@@ -235,6 +272,9 @@ document.addEventListener('keydown',e=>{
     e.preventDefault();
     const next=tabs[(tab+tabs.length+(e.key==='ArrowRight'?1:-1))%tabs.length];
     next.focus();next.click();
+  }
+  if(!atlas.hidden && e.key==='Enter' && (e.target===tabs[tab]||e.target===document.body)){
+    e.preventDefault();atlas.focus();return;
   }
   if(e.key==='Enter' && visible.length && (e.target===document.body || e.target===tabs[tab] || e.target===visible[selected])){
     e.preventDefault();openLink.click();
@@ -323,5 +363,20 @@ footer span,kbd{display:none}
 footer{margin-top:18px}
 footer>*{flex:1;text-align:center;padding:12px 4px}
 form{gap:8px;padding:0 10px}input{font-size:16px}
+}
+
+.map-tab{padding-block:3.5svh 2svh;max-width:1500px;width:90%}
+.map-tab nav{margin:3svh 0 12px}
+.map-tab main{display:flex;min-height:460px}
+#atlas{width:100%;border:0;flex:1;display:block;background:#171919}
+.map-tab footer{margin-top:12px}
+.full-map{overflow:hidden}
+.full-map #atlas{position:fixed;inset:0;height:100dvh;z-index:9}
+.full-map #expand{position:fixed;top:10px;left:10px;z-index:10}
+@media(max-width:740px){
+ .map-tab{width:96%;padding:14px 0}
+ .map-tab main{min-height:540px}
+ .map-tab nav{margin:20px 0 8px}
+ .map-tab footer{margin-top:6px}
 }
 </style>
