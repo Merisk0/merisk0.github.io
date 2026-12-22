@@ -1,4 +1,4 @@
-const CACHE_NAME = 'merisk-blog-v25';
+const CACHE_NAME = 'merisk-blog-v26';
 const APP_SHELL = [
   '/',
   '/index.html',
@@ -9,8 +9,8 @@ const APP_SHELL = [
   '/favicon.png',
   '/fonts/inter-latin-var.woff2',
   '/fonts/cormorant-garamond-latin-var.woff2',
-  '/img/banner-night.webp',
-  '/img/portrait.webp',
+  '/en.html',
+  '/img/head.jpg',
   '/img/icon-192.png',
   '/img/icon-512.png',
   '/archive.html',

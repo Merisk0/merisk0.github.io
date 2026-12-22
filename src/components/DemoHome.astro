@@ -2,7 +2,17 @@
 import {getPosts, formatDate, listingSummary, postUrl, postTitle, postStats} from '../utils';
 import {SITE} from '../site';
 import {demoTag} from '../demo-i18n';
-const {en=false}=Astro.props;
+const {en=false,live=false,initialTab='latest'}=Astro.props;
+const root=en?'/en':'';
+const home=en?'/en.html':'/';
+const other=en?'/':'/en.html';
+function target(url:string){
+  if(!live)return url;
+  if(url==='./demo.html'||url==='./demo-en.html')return other;
+  return url.replace(/^\.\/demo-read\/(en-)?/,root+'/Articles/')
+    .replace(/^\.\/demo-menu\/(en-)?/,root+'/').replace('/about.html','/AboutMe.html')
+    .replace(/^\.\/tools\//,'/tools/');
+}
 const lang=en?'en':'zh';
 const prefix=en?'en-':'';
 const posts = await getPosts();
@@ -64,13 +74,15 @@ const profile = [
 <head>
 <meta charset="utf-8"/>
 <meta name="viewport" content="width=device-width,initial-scale=1"/>
-<meta name="robots" content="noindex"/>
+{!live && <meta name="robots" content="noindex"/>}
+<meta name="description" content={en?'Merisk’s notes on games, technology and daily life.':SITE.description}/>
+<link rel="manifest" href="/manifest.webmanifest"/>
 <title>{SITE.title}{en?' · Pause menu':' · 暂停菜单'}</title>
 <link rel="icon" href="/img/icon-192.png"/>
 </head>
-<body>
+<body data-start={initialTab} data-live={live?'1':'0'} data-home={home}>
 <header>
-  <h1>{SITE.title}</h1><a class="english" href={en?'./demo.html':'./demo-en.html'}>{en?'中文':'EN'}</a>
+  <h1>{SITE.title}</h1><a class="english" href={live?other:en?'./demo.html':'./demo-en.html'}>{en?'中文':'EN'}</a>
   <div class="player"><div><strong>MERISK</strong><time></time><span>{posts.length} {en?'posts':'篇文章'}</span></div><img src="/img/head.jpg" alt="" width="72" height="72"/></div>
 </header>
 <nav aria-label={en?'Pause menu':'暂停菜单'}>
@@ -87,7 +99,7 @@ const profile = [
       <div class="rows" aria-label={en?'Menu items':'菜单选项'}>
       {[...articles,...projects,...profile].map((entry,i)=>
         <button type="button" hidden data-group={i<articles.length?'posts':i<articles.length+projects.length?'projects':'about'}
-          data-url={entry.url} data-summary={entry.summary} data-tags={entry.tags} data-action={entry.action} data-info={entry.info}>
+          data-url={target(entry.url)} data-summary={entry.summary} data-tags={entry.tags} data-action={entry.action} data-info={entry.info}>
           <span>{entry.title}</span><small>{entry.date || entry.info}</small>
         </button>)}
       </div>
@@ -98,7 +110,7 @@ const profile = [
       <div class="meta"></div>
       <p></p>
       <a id="open"></a>
-      <a id="guide" hidden href={'./demo-read/'+prefix+'mirror-symmetry-sticker.html?from=projects&item='+mirrorIndex}>{en?'Details & downloads':'项目介绍与下载'} ↗</a>
+      <a id="guide" hidden href={target('./demo-read/'+prefix+'mirror-symmetry-sticker.html')+'?from=projects&item='+mirrorIndex}>{en?'Details & downloads':'项目介绍与下载'} ↗</a>
     </article>
   </div>
   <div class="empty" hidden>{en?'No matches. ':'没有找到匹配的文章。'}<button type="button">{en?'Clear search':'清空搜索'}</button></div>
@@ -113,7 +125,11 @@ const profile = [
 </body>
 </html>
 <script>
+const live=document.body.dataset.live==='1';
 const englishUI=document.documentElement.lang==='en';
+if(live && document.body.dataset.start==='archive' && /^#(19|20)\d{2}$/.test(location.hash)){
+  location.replace((englishUI?'/en':'')+'/years.html'+location.hash);
+}
 const tabs = [...document.querySelectorAll<HTMLAnchorElement>('nav a')];
 const rows = [...document.querySelectorAll<HTMLButtonElement>('.rows button')];
 const form = document.querySelector('form')!;
@@ -141,8 +157,11 @@ function select(index:number, focus=false){
   document.querySelector('.meta')!.textContent=[row.dataset.info,row.dataset.tags].filter(Boolean).join('   /   ');
   document.querySelector('article p')!.textContent=row.dataset.summary!;
   openLink.href=row.dataset.url!;
-  document.querySelector('#guide')!.toggleAttribute('hidden',row.dataset.url!=='./tools/mirror-symmetry/index.html');
-  if(row.dataset.url?.startsWith('./demo-read/')){
+  if(live && row.dataset.url?.endsWith('/mirror-symmetry/index.html')){
+    openLink.search=new URLSearchParams({lang:englishUI?'en':'zh',item:String(selected)}).toString();
+  }
+  document.querySelector('#guide')!.toggleAttribute('hidden',!row.dataset.url?.endsWith('/tools/mirror-symmetry/index.html'));
+  if(row.dataset.url?.match(/\/(demo-read|Articles)\//)){
     const params=new URLSearchParams({from:tabs[tab].hash.slice(1),item:String(selected)});
     if(!form.hidden) params.set('q',input.value);
     openLink.search=params.toString();
@@ -177,12 +196,13 @@ function filter(){
   select(0);
 }
 function render(){
-  tab=Math.max(0,tabs.findIndex(t=>!!t.hash && t.hash===location.hash));
+  tab=Math.max(0,tabs.findIndex(t=>!!t.hash && t.hash===(location.hash||'#'+document.body.dataset.start)));
   tabs.forEach((t,i)=>i===tab?t.setAttribute('aria-current','page'):t.removeAttribute('aria-current'));
   document.title=tabs[tab].textContent+' · '+pageTitle;
   document.querySelector<HTMLAnchorElement>('.english')!.hash=tabs[tab].hash;
   form.hidden=tabs[tab].hash!=='#search';
-  back.href=tab?'#latest':'/';
+  back.hidden=live && !tab;
+  back.href=tab?'#latest':document.body.dataset.home!;
   back.firstChild!.textContent=englishUI?(tab?'Back ':'Exit '):(tab?'返回 ':'返回原站 ');
   filter();
   if(!form.hidden) input.focus({preventScroll:true});
@@ -203,7 +223,7 @@ document.addEventListener('keydown',e=>{
   if(e.key==='Escape'){
     e.preventDefault();
     if(e.target===input && input.value){input.value='';filter()}
-    else back.click();
+    else if(!back.hidden) back.click();
     return;
   }
   if(e.key==='ArrowDown'||e.key==='ArrowUp'){
@@ -222,7 +242,7 @@ document.addEventListener('keydown',e=>{
 });
 window.addEventListener('hashchange',render);
 const initial=new URLSearchParams(location.search);
-input.value=initial.get('q') ?? '';
+input.value=initial.get('q') ?? initial.get('query') ?? '';
 render();
 const item=Number(initial.get('item'));
 if(Number.isInteger(item)&&item>=0&&item<visible.length) select(item);
@@ -230,6 +250,9 @@ function clock(){
   document.querySelector('time')!.textContent=new Date().toLocaleString(englishUI?'en-GB':'zh-CN',{weekday:'long',hour:'2-digit',minute:'2-digit',hour12:false});
 }
 clock();setInterval(clock,10000);
+if(live && location.hostname==='merisk.top' && 'serviceWorker' in navigator){
+  navigator.serviceWorker.register('/service-worker.js',{updateViaCache:'none'}).catch(()=>{});
+}
 </script>
 <style>
 .english{margin:0 auto 0 14px;background:#151515;color:var(--accent);padding:5px 8px;font-size:14px;font-weight:bold}

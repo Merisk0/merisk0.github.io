@@ -1,0 +1,201 @@
+---
+import {readFileSync} from 'node:fs';
+import {demoTag} from '../demo-i18n';
+import {SITE} from '../site';
+import {getPosts,postSlug,postTitle,formatDate,formatYear,groupByTag,listingSummary} from '../utils';
+interface Props {page:string;live?:boolean}
+const {page,live=false}=Astro.props;
+const en=page.startsWith('en');
+const prefix=en?'en-':'';
+const root=en?'/en/':'/';
+const home=live?(en?'/en.html':'/'):en?'../demo-en.html':'../demo.html';
+const mode=page.replace(/^en-/,'');
+const sectionUrl=(id:string)=>live?root+(id==='archive'?'years':id==='about'?'AboutMe':id)+'.html':prefix+id+'.html';
+function cardUrl(url:string){
+ if(!live)return url;
+ if(url===home||url==='../demo.html')return home;
+ return url.replace(/^\.\.\/demo-read\/(en-)?/,root+'Articles/').replace(/^(en-)?(links|tags)\.html/,root+'$2.html');
+}
+const mapDocument=mode==='map'?readFileSync('public/tools/gta-v-map/index.html','utf8')
+  .replace('href="/projects.html"','target="_top" href="'+home+'#projects"')
+  .replace('返回项目',en?'Projects':'返回项目')
+  .replaceAll("'ls18'",live?"'ls18'":"'demo-ls18'"):undefined;
+const language=en?'en':'zh';
+const labels=['All posts','By year','Tags','Series','About me','Now','Setup','Links','Statistics','Map'];
+const nav=[
+ ['posts','全部文章'],['archive','年份归档'],['tags','标签'],['series','系列'],['about','关于我'],['now','近况'],['uses','设备与软件'],['links','链接'],['status','博客状态'],['map','成就地图']
+].map(([id,label],i)=>[id,en?labels[i]:label]);
+const title=nav.find(([id])=>id===mode)?.[1]??(mode==='404'?(en?'Page not found':'找不到页面'):(en?'Offline':'当前离线'));
+const posts=await getPosts();
+const years=[...new Set(posts.map(p=>formatYear(p.data.date)))];
+const tags=groupByTag(posts).map(([tag,items])=>[demoTag(tag,en),items] as [string,typeof posts]);
+const groups: [string,typeof posts][]=mode==='tags'?tags:mode==='archive'?years.map(year=>[year,posts.filter(p=>formatYear(p.data.date)===year)]):[[title,posts]];
+const encrypted=posts.filter(p=>p.data.protected).length;
+const metrics=[['公开文章',posts.length-encrypted],['加密文章',encrypted],['标签',tags.length],['发文年份',years.length]] as const;
+const cards:Record<string,string[][]>={
+ about:[['你好，我是 Merisk。','我也用 3arrow 这个名字。这里最初只是一个简单的静态页面，后来慢慢有了文章、项目和各种折腾留下的记录。'],['旧页面里的记录','2008 年《感动中国》年度人物特别奖获奖人\n2019 年联合国年度“地球卫士奖”联合获奖人\n2022 年奥林匹克奖杯获奖人'],['保持联系',SITE.email,'links.html']],
+ now:[['正在做','继续完善个人博客，整理旧文章，长期维护项目记录。'],['最近在玩','CS2、地平线 6、怪猎、上古卷轴 5、艾尔登法环。'],['最近在学','GitHub Pages、Astro、前端样式和自动化工具。']],
+ uses:[['设备','ROG 魔霸 9\nAMD Ryzen™ 9 9955HX\nNVIDIA® GeForce RTX™ 5070 Ti Laptop GPU\nNinjutso Sora V2'],['软件','VS Code、Git、PowerShell、Python、Pillow、Astro 和 GitHub Pages。'],['游戏','Minecraft、Forza Horizon 4、GTA4、Fallout 4。']],
+ links:[['GitHub','Merisk0',SITE.github],['Bilibili','Merisk',SITE.bilibili],['电子邮箱',SITE.email,'mailto:'+SITE.email]],
+ series:[['Minecraft 项目记录','纹理包、资源和长期更新。','../demo-read/5.html'],['游戏记录','Forza、GTA、Fallout 和其他游戏记录。','tags.html#'+encodeURIComponent('游戏')],['文学阅读','文学作品和人物。','../demo-read/3.html']],
+ offline:[['网络连接已断开','已保存在本机的页面仍可阅读。','../demo.html']],
+ '404':[['404','这个地址没有对应的页面，返回首页继续浏览。','../demo.html']]
+};
+if(en){
+  cards.about=[['Hi, I’m Merisk.','I also go by 3arrow. This blog started as a simple static site and grew into a collection of posts, projects and experiments.'],['From the old site','2008 Touching China special award · 2019 UN Champions of the Earth · 2022 Olympic Cup'],['Contact',SITE.email,'en-links.html']];
+  cards.now=[['Working on','Improving the blog, organizing older posts and keeping project notes up to date.'],['Playing','CS2, Forza Horizon 6, Monster Hunter, Skyrim and Elden Ring.'],['Learning','GitHub Pages, Astro, CSS and automation.']];
+  cards.uses=[['Hardware',cards.uses[0][1].replace('魔霸','Strix G')],['Software','VS Code, Git, PowerShell, Python, Pillow, Astro and GitHub Pages.'],['Games','Minecraft, Forza Horizon 4, GTA IV and Fallout 4.']];
+  cards.links[2][0]='Email';
+  cards.series=[['Minecraft','Texture packs and updates.','../demo-read/en-5.html'],['Games','Forza, GTA and Fallout.','en-tags.html#Games'],['Literature','Books and characters.','../demo-read/en-3.html']];
+  cards.offline=[['Offline','Read pages saved on this device.',home]];
+  cards['404']=[['404','Page not found. Return to the main menu.',home]];
+}
+---
+<!doctype html>
+<html lang={en?'en':'zh-CN'}>
+<head>
+<meta charset="utf-8"/><meta name="viewport" content="width=device-width,initial-scale=1"/>
+{(!live || ['404','offline'].includes(mode)) && <meta name="robots" content="noindex"/>}
+<title>{title} · {SITE.title}</title>
+<link rel="icon" href="/img/icon-192.png"/>
+</head>
+<body id="top">
+{!live && mode==='archive' && <script is:inline define:vars={{home}}>
+  if(!location.hash && !location.search) location.replace(home+'#archive');
+</script>}
+{page==='en' && <script is:inline>location.replace('../demo-en.html'+location.hash)</script>}
+<header><a class="brand" href={home}>{SITE.title}</a>
+<div><b>MERISK</b><br/>{posts.length} {en?'posts':'篇文章'}</div><img src="/img/head.jpg" alt="" width="58" height="58"/></header>
+<nav aria-label={en?'Main menu':'主菜单'}>
+<a href={home}>{en?'Latest':'最新文章'}</a>
+<a href={home+'#archive'} aria-current={['posts','archive','tags','series'].includes(mode)?'page':undefined}>{en?'Archive':'归档'}</a>
+<a href={home+'#projects'}>{en?'Projects':'项目'}</a>
+<a href={sectionUrl('map')} aria-current={mode==='map'?'page':undefined}>{en?'Map':'地图'}</a>
+<a href={home+'#about'} aria-current={['about','now','uses','links','status'].includes(mode)?'page':undefined}>{en?'More':'更多'}</a>
+<a href={home+'#search'}>{en?'Search':'搜索'}</a>
+</nav>
+<main class:list={{wide:mode==='map'}}>
+{mode!=='map'&&<aside>{nav.map(([id,label])=><a href={sectionUrl(id)+(id==='archive'?'#all':'')} aria-current={id===mode?'page':undefined}>{label}<span>›</span></a>)}</aside>}
+<article>
+<div class="heading"><h1>{page==='en'?'Latest posts':title}</h1><small>{mode==='now'?'2026.10.04':mode==='status'?formatDate(new Date(),'.'):mode==='map'?'GTA V':en?'ENGLISH':page.toUpperCase()}</small></div>
+{['en','posts','archive','tags'].includes(mode)&&<>
+{groups.length>1&&<div class="filters" data-groups><a href="#all">{en?'All':'全部'} · {posts.length}</a>{groups.map(([name,entries])=><a href={'#'+encodeURIComponent(name)}>{name} · {entries.length}</a>)}</div>}
+{groups.map(([name,entries])=><section data-group={name}>
+{groups.length>1&&<h2>{name}</h2>}
+{entries.map(p=><a data-slug={postSlug(p)} class="row" href={(live?root+'Articles/':'../demo-read/'+prefix)+postSlug(p)+'.html?menu='+page+'#top'}>
+<div><strong>{postTitle(p,language)}</strong>{(mode==='posts'||mode==='en')&&<p>{listingSummary(p,language)}</p>}</div><time>{formatDate(p.data.date,'.')}</time></a>)}
+</section>)}
+</>}
+{cards[mode]?.map(([label,text,href])=>href?<a class="row" href={cardUrl(href)}><div><strong>{label}</strong><p>{text}</p></div>↗</a>:<section><h2>{label}</h2><p>{text}</p></section>)}
+{mode==='status'&&<>
+<div class="metrics">{metrics.map(([name,n],i)=><div><b>{n}</b>{en?['Public','Encrypted','Tags','Years'][i]:name}</div>)}</div>
+<h2>{en?'Posts by year':'年度发文'}</h2>
+{years.map(year=>{
+ const count=posts.filter(p=>formatYear(p.data.date)===year).length;
+ return <a class="year" href={sectionUrl('archive')+'#'+year}>{year}<progress max={posts.length} value={count}/>{count} {en?'posts':'篇'}</a>
+})}
+<h2>{en?'Tags':'标签分布'}</h2><div class="filters">{tags.map(([name,entries])=><a href={sectionUrl('tags')+'#'+encodeURIComponent(name)}>{name} · {entries.length}</a>)}</div>
+</>}
+{mode==='map'&&<iframe title="洛圣都单机成就地图" srcdoc={mapDocument}></iframe>}
+</article>
+</main>
+<footer><a href="#top" id="up">{en?'Top':'顶部'} ↑</a><a href={home} id="back">{en?'Main menu':'返回主菜单'} <kbd>Esc</kbd></a></footer>
+</body>
+</html>
+<script>
+const filters=[...document.querySelectorAll<HTMLAnchorElement>('[data-groups] a')];
+const groups=[...document.querySelectorAll<HTMLElement>('section[data-group]')];
+function filterGroups(){
+  const hash=location.hash.replace(/^#tag-/,'#');
+  const selected=filters.find(a=>a.hash===hash)??filters[0];
+  const current=filters.indexOf(selected);
+  filters.forEach(a=>a===selected?a.setAttribute('aria-current','true'):a.removeAttribute('aria-current'));
+  groups.forEach((group,index)=>{
+    group.hidden=current>0 && index!==current-1;
+    group.querySelectorAll<HTMLAnchorElement>('a[data-slug]').forEach(row=>{
+      const url=new URL(row.href);
+      if(current>0) url.searchParams.set('group',group.dataset.group!);
+      else url.searchParams.delete('group');
+      url.searchParams.set('row',row.dataset.slug!);
+      row.href=url.href;
+    });
+  });
+}
+filterGroups();
+window.addEventListener('hashchange',filterGroups);
+const last=new URLSearchParams(location.search).get('row');
+if(last){
+  const row=[...document.querySelectorAll<HTMLAnchorElement>('section:not([hidden]) a[data-slug]')].find(a=>a.dataset.slug===last);
+  if(row){
+    row.focus({preventScroll:true});
+    row.scrollIntoView({block:'nearest'});
+  }
+}
+const active=document.querySelector<HTMLElement>('aside a[aria-current]');
+if(active && active.parentElement) active.parentElement.scrollLeft=active.offsetLeft-active.parentElement.offsetLeft;
+const links=[...document.querySelectorAll<HTMLAnchorElement>('aside a')];
+document.addEventListener('keydown',e=>{
+ if(e.metaKey||e.altKey||e.ctrlKey)return;
+ if(e.key==='Escape')document.querySelector<HTMLAnchorElement>('#back')!.click();
+ if(links.length&&['ArrowDown','ArrowUp'].includes(e.key)){
+   e.preventDefault();
+   const current=links.findIndex(a=>a===document.activeElement);
+   const start=current<0?links.findIndex(a=>a.hasAttribute('aria-current')):current;
+   links[(start+links.length+(e.key==='ArrowDown'?1:-1))%links.length].focus();
+ }
+});
+</script>
+<style>
+*{box-sizing:border-box}
+body{margin:auto;width:min(90%,1210px);padding:6vh 0;background:#292b2c;color:white;font:16px Arial,"Microsoft YaHei",sans-serif;--mint:#91d9b1}
+a{color:inherit;text-decoration:none}
+header,.heading,.row,aside a,.year,footer{display:flex;align-items:center;justify-content:space-between;gap:14px}
+.brand{font:bold clamp(32px,5vw,66px)/1 Arial;letter-spacing:-.065em;text-shadow:2px 3px #111}
+header div{margin-left:auto;text-align:right;color:var(--mint)}
+header b{font:22px Impact,Arial;color:white}
+img{object-fit:cover;border:3px solid white}
+nav{display:flex;gap:4px;margin:4vh 0 2.5vh}
+nav a,aside a,footer a,.filters a{background:#101112;padding:13px 16px;font-weight:bold}
+nav a{text-align:center;font-size:19px;flex:1}
+nav a:focus-visible,aside a:focus-visible,footer a:focus-visible{background:white;color:#111}nav a[aria-current]{box-shadow:0 -5px var(--mint)}
+nav a:hover,aside a:hover,footer a:hover,.row:hover,.year:hover,a:focus-visible,nav a[aria-current],aside a[aria-current]{background:white;color:#111}
+main{display:grid;grid-template-columns:26% minmax(0,1fr);gap:14px;align-items:start}
+main.wide{display:block}
+aside{position:sticky;top:12px;max-height:90svh;overflow:auto}
+aside a{border-bottom:1px solid #343536}
+article{background:#131516;padding:clamp(20px,3vw,44px);overflow-wrap:anywhere}
+h1{margin:0;font-size:clamp(29px,3vw,44px)}
+.heading{border-bottom:1px solid #444;padding-bottom:20px;margin-bottom:12px}
+small,h2,.metrics b{color:var(--mint)}
+small{font-weight:bold;letter-spacing:1px}
+h2{font-size:20px;margin:24px 0 8px}
+p{white-space:pre-line;color:#c7cccd;line-height:1.8;margin:7px 0}
+.row,.year{border-bottom:1px solid #333;padding:17px 10px;line-height:1.5}
+.row:hover p,.row:focus-visible p{color:#343637}
+time{white-space:nowrap;font-size:14px}
+.filters{display:flex;flex-wrap:wrap;gap:5px;margin:18px 0}
+.filters a{background:#313435;padding:9px 13px;font-size:15px}
+.filters a[aria-current],.filters a:hover,.filters a:focus-visible{color:#111;background:var(--mint)}
+section{scroll-margin-top:20px}
+section:target h2{border-left:4px solid var(--mint);padding-left:10px}
+.metrics{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-top:22px}
+.metrics div{background:#232526;padding:16px}
+.metrics b{display:block;font-size:32px;margin-bottom:8px}
+progress{flex:1;min-width:0;accent-color:var(--mint)}
+iframe{display:block;border:0;width:100%;height:75svh}
+footer{justify-content:flex-end;gap:3px;margin-top:24px;font-size:14px}
+kbd{background:white;color:#111;padding:3px 6px}
+@media(max-width:760px){
+body{width:94%;padding:24px 0}
+header{gap:7px}header div{font-size:12px}header b{font-size:16px}img{width:42px;height:42px}
+nav{display:grid;grid-template-columns:repeat(3,1fr);row-gap:9px}
+nav a{font-size:15px;padding:10px 0}
+main{display:block}
+aside{display:flex;position:static;overflow:auto;margin-bottom:10px;gap:3px}
+aside a{white-space:nowrap;font-size:14px}
+aside span{display:none}
+.metrics{grid-template-columns:repeat(2,1fr)}
+.row{align-items:start;flex-direction:column;gap:5px;padding:13px 4px}
+article{padding:18px}
+}
+</style>

@@ -14,7 +14,8 @@ const {slug,en=false}=Astro.props;
   <div id="messages"></div>
 </section>
 <script>
-const section=document.querySelector<HTMLElement>('#comments')!;
+const section=document.querySelector<HTMLElement>('#comments[data-post]');
+if(section){
 const en=section.dataset.lang==='en';
 const key='merisk-demo-comments-v1:'+section.dataset.post;
 const form=section.querySelector('form')!;
@@ -40,7 +41,7 @@ function save(next:Entry[]){
 function resetReply(){reply='';cancel.hidden=true}
 cancel.onclick=resetReply;
 function draw(){
-  section.querySelector('#total')!.textContent=String(items.length);
+  section!.querySelector('#total')!.textContent=String(items.length);
   list.replaceChildren();
   if(!items.length) list.textContent=en?'No comments yet.':'还没有留言。';
   for(const entry of items){
@@ -82,6 +83,7 @@ form.onsubmit=e=>{
 };
 load();draw();
 window.addEventListener('storage',e=>{if(e.key===key){load();draw()}});
+}
 </script>
 <style>
 section{margin-top:48px;border-top:4px solid var(--green);padding-top:20px}

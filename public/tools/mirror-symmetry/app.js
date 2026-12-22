@@ -54,7 +54,7 @@ const I18N = {
 
 const $ = (id) => document.getElementById(id);
 const state = {
-  lang: localStorage.getItem('ms-lang') || 'zh',
+  lang: new URLSearchParams(location.search).get('lang') || localStorage.getItem('ms-lang') || 'zh',
   mode: 'lr_left', split: 50, centerAxis: true, play: true,
   source: null, frameIndex: 0, cache: null, timer: null,
 };
@@ -67,6 +67,12 @@ const t = (key, vars) => {
 
 /* ------------------------------------------------------------------ 界面 */
 function applyLang() {
+  const en = state.lang === 'en';
+  $('projectsLink').textContent = en ? '← Projects' : '← 项目';
+  const item = new URLSearchParams(location.search).get('item');
+  $('projectsLink').href = (en ? '/en/projects.html' : '/projects.html') + (item ? '?item=' + encodeURIComponent(item) : '');
+  $('toolTitle').firstChild.textContent = en ? 'Mirror Symmetry ' : '对称表情包生成器 ';
+  $('toolTitle').querySelector('em').textContent = en ? 'Web' : '在线版';
   document.documentElement.lang = state.lang === 'zh' ? 'zh-CN' : 'en';
   document.title = state.lang === 'zh' ? '对称表情包生成器 · 在线版' : 'Mirror Symmetry Studio · Web';
   document.querySelectorAll('[data-i18n]').forEach((el) => {

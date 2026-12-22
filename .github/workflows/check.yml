@@ -25,7 +25,10 @@ jobs:
           test -f dist/status.html
           test -f dist/search.json
           test -f dist/sitemap.xml
-          test -f dist/feed.xml
+          test -f dist/en.html
+          test -f dist/en/Articles/auto-generated-article.html
+          test -f dist/en/projects.html
+          test -f dist/projects.html
           test -f dist/Articles/1.html
           test -f dist/Articles/auto-generated-article.html
       - name: Check links

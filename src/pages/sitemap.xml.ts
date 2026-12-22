@@ -1,7 +1,6 @@
 import type { APIRoute } from 'astro';
 import { getPosts, postUrl } from '../utils';
 import { SITE } from '../site';
-import { localePath } from '../i18n';
 import { getCollection } from 'astro:content';
 import { postSlug } from '../utils';
 
@@ -9,6 +8,10 @@ const STATIC_PATHS = [
   '/',
   '/posts.html',
   '/tools/mirror-symmetry/',
+  '/tools/gta-v-map/',
+  '/years.html',
+  '/map.html',
+  '/search.html',
   '/archive.html',
   '/tags.html',
   '/status.html',
@@ -25,7 +28,7 @@ export const GET: APIRoute = async () => {
   const posts = await getPosts();
   const translations = new Set((await getCollection('postsEn')).map(entry => entry.id));
   const pairs = [
-    ...['/', '/posts.html', '/archive.html', '/tags.html'].map(url => [url, localePath('en', url)]),
+    ...STATIC_PATHS.filter(url=>!url.startsWith('/tools/')).map(url=>[url,url==='/'?'/en.html':'/en'+url]),
     ...posts.filter(post => !post.data.protected && (translations.has(postSlug(post)) || translations.has(post.id)))
       .map(post => [postUrl(post), postUrl(post, 'en')]),
   ];
