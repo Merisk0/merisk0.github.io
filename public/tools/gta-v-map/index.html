@@ -27,6 +27,7 @@ button:hover{background:#ffffff1f}
   position:absolute;
   inset:0;
   pointer-events:none;
+  -webkit-backdrop-filter:blur(9px) brightness(.78);
   backdrop-filter:blur(9px) brightness(.78);
   mask-image:radial-gradient(ellipse 65% 76% at var(--focus-x,50%) var(--focus-y,50%),transparent 53%,#0002 65%,#0009 82%,#000 100%);
 }
@@ -98,12 +99,6 @@ h1{margin:0;font-size:clamp(16px,2vw,24px);font-weight:650;line-height:1.2}
 .embedded{--edge:14px;--panel:#080909df}
 .embedded #map{background:#161919}
 .embedded #map[data-layer="atlas"] #tiles{filter:grayscale(1) brightness(.59) contrast(5) brightness(.88)}
-.embedded #map::after{
-  -webkit-backdrop-filter:blur(13px) brightness(.72);
-  backdrop-filter:blur(13px) brightness(.72);
-  mask-image:radial-gradient(ellipse 58% 66% at var(--focus-x,50%) var(--focus-y,50%),transparent 45%,#0002 55%,#0007 69%,#000c 83%,#000 97%);
-}
-.embedded #pins{z-index:2}
 .embedded #card,.embedded #err{z-index:3}
 .embedded #missions{--strip:#060707ca}
 .embedded #list button{min-height:26px;padding:3px 8px 3px 12px}
