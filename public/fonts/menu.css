@@ -14,7 +14,14 @@
   font-weight: 100 900;
   font-display: swap;
 }
+/* Use the regular YouYuan face for bold Han characters without synthetic bold. */
+@font-face {
+  font-family: "Menu Han";
+  src: local("YouYuan"), local("幼圆");
+  font-weight: 400 900;
+  unicode-range: U+3400-4DBF, U+4E00-9FFF, U+F900-FAFF;
+}
 :root {
-  --menu-text: "Menu Text", Arial, "YouYuan", "幼圆", "Yuanti SC", "Microsoft YaHei", sans-serif;
+  --menu-text: "Menu Text", Arial, "Menu Han", "YouYuan", "幼圆", "Yuanti SC", "Microsoft YaHei", sans-serif;
   --menu-display: "Menu Display", "Arial Narrow", var(--menu-text);
 }
