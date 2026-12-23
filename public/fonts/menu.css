@@ -3,8 +3,8 @@
   font-family: "Menu Display";
   src: local("Chalet Comprime Cologne Sixty"), local("ChaletComprime-CologneSixty"),
        local("Chalet Comprimé Cologne 1960"), local("Chalet Comprime Cologne Sixty Scale"),
-       url("./barlow-condensed-latin-600.woff2") format("woff2");
-  font-weight: 600;
+       url("./barlow-semi-condensed-latin-700.woff2") format("woff2");
+  font-weight: 700;
   font-display: swap;
 }
 @font-face {
