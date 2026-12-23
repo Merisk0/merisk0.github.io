@@ -1,3 +1,12 @@
+## 2026-12-23
+
+### The pause menu goes live
+
+- The [English](/en.html) and [Chinese](/) homepages now use the GTA V-inspired pause menu. Existing article links and Giscus discussions are preserved.
+- Open the [map](/en.html#map) to explore 18 mission groups in Los Santos. Search by character or area, switch between street and satellite views, or press F for full screen. Progress stays in your browser.
+- The map and its markers gradually blur only along the right edge. The mission list and details stay sharp.
+- The map and [tags page](/en/tags.html) now match the homepage’s header, navigation and width, so the title stays in place when switching tabs.
+
 ## 2026-12-22
 
 ### Pause menu demo

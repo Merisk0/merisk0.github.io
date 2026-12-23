@@ -1,12 +1,21 @@
 ---
 title: "博客更新日志"
 titleEn: "Blog Changelog"
-date: 2026-10-16
+date: 2026-12-23
 author: "Merisk"
 tags: [更新日志]
 summary: "记录博客功能、样式与文章系统的变更（Astro 迁移、自定义域名、文章加密等）。"
 summaryEn: "Changes to this blog's features, styling and article system (Astro migration, custom domain, post encryption)."
 ---
+
+## 2026-12-23
+
+### 暂停菜单版正式上线
+
+- [中文首页](/)和[英文首页](/en.html)正式启用 GTA V 暂停菜单风格。原有文章链接继续有效，正式站沿用 Giscus 评论区。
+- 点击[地图](/#map)就能查看洛圣都的 18 组任务。可以按角色或地区搜索，切换街道和卫星视图，按 F 全屏查看。完成进度保存在当前浏览器。
+- 只有地图右侧的底图和图标会逐渐模糊，任务列表和详情保持清晰。
+- 地图和[标签页](/tags.html)的页头、导航和页面宽度与首页对齐，切换栏目时标题不再跳动。
 
 ## 2026-12-22
 
