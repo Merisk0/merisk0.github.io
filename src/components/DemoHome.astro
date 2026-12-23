@@ -1,4 +1,5 @@
 ---
+import PauseHeader from './PauseHeader.astro';
 import {getPosts, formatDate, listingSummary, postUrl, postTitle, postStats} from '../utils';
 import {SITE} from '../site';
 import {demoTag} from '../demo-i18n';
@@ -81,10 +82,7 @@ const profile = [
 <link rel="icon" href="/img/icon-192.png"/>
 </head>
 <body data-start={initialTab} data-live={live?'1':'0'} data-home={home}>
-<header>
-  <h1>{SITE.title}</h1><a class="english" href={live?other:en?'./demo.html':'./demo-en.html'}>{en?'中文':'EN'}</a>
-  <div class="player"><div><strong>MERISK</strong><time></time><span>{posts.length} {en?'posts':'篇文章'}</span></div><img src="/img/head.jpg" alt="" width="72" height="72"/></div>
-</header>
+<PauseHeader home={live?home:en?'./demo-en.html':'./demo.html'} other={live?other:en?'./demo.html':'./demo-en.html'} count={posts.length} en={en}/>
 <nav aria-label={en?'Pause menu':'暂停菜单'}>
   {tabs.map(([id,name])=><a href={'#'+id}>{name}</a>)}
 </nav>
@@ -286,31 +284,18 @@ input.value=initial.get('q') ?? initial.get('query') ?? '';
 render();
 const item=Number(initial.get('item'));
 if(Number.isInteger(item)&&item>=0&&item<visible.length) select(item);
-function clock(){
-  document.querySelector('time')!.textContent=new Date().toLocaleString(englishUI?'en-GB':'zh-CN',{weekday:'long',hour:'2-digit',minute:'2-digit',hour12:false});
-}
-clock();setInterval(clock,10000);
 if(live && location.hostname==='merisk.top' && 'serviceWorker' in navigator){
   navigator.serviceWorker.register('/service-worker.js',{updateViaCache:'none'}).catch(()=>{});
 }
 </script>
 <style>
-.english{margin:0 auto 0 14px;background:#151515;color:var(--accent);padding:5px 8px;font-size:14px;font-weight:bold}
-.english:hover{background:white;color:black}
-@media(max-width:460px){.english{margin-left:5px;font-size:12px;padding:4px}.player img{display:none}}
 
 *{box-sizing:border-box}
 [hidden]{display:none!important}
 body{--accent:#8cd4ac;--panel:#101112;margin:auto;width:min(86%,1250px);min-height:100svh;padding:7vh 0 5vh;display:flex;flex-direction:column;background:#292b2c;color:#fff;font:17px Arial,"Microsoft YaHei",sans-serif}
 button,input,a{font:inherit;color:inherit;border:0;background:none;text-decoration:none}
 button,a{cursor:pointer}
-header,.player,footer,.pager,.rows button,form{display:flex;align-items:center;justify-content:space-between}
-h1{font:700 clamp(44px,5.3vw,82px)/1 Arial;letter-spacing:-.065em;margin:0;text-shadow:2px 3px #111}
-.player{text-align:right;gap:14px;line-height:1.25;font-weight:bold;text-shadow:1px 2px #111}
-.player strong{font:22px Impact,"Arial Narrow",sans-serif}
-time,.player span{display:block;font-size:15px}
-.player span{color:var(--accent)}
-img{object-fit:cover;border:3px solid #fff}
+footer,.pager,.rows button,form{display:flex;align-items:center;justify-content:space-between}
 nav{display:grid;grid-template-columns:repeat(6,1fr);gap:4px;margin:4vh 0 2.6vh}
 nav a{text-align:center;background:#111213;color:#ddd;padding:11px 0;font-size:clamp(17px,1.55vw,23px);font-weight:700}
 nav a:hover,.rows button:hover,footer>*:hover,.pager button:hover{background:#444}
@@ -348,9 +333,6 @@ button:disabled{opacity:.5;cursor:default}
 @media(max-width:1050px){body{width:92%}.grid{grid-template-columns:42% 1fr}.rows button{font-size:15px;padding:0 10px}small{font-size:12px}}
 @media(max-width:740px){
 body{padding:4vh 0 3vh;font-size:15px}
-h1{font-size:clamp(28px,8vw,44px)}
-.player{gap:7px}.player strong{font-size:15px}time,.player span{font-size:11px}
-img{width:46px;height:46px}
 nav{grid-template-columns:repeat(3,1fr);row-gap:9px;margin:26px 0 14px}
 nav a{font-size:16px;padding:9px 0}
 .grid{display:flex;flex-direction:column;gap:9px}

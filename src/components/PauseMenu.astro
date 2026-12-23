@@ -1,4 +1,5 @@
 ---
+import PauseHeader from './PauseHeader.astro';
 import {readFileSync} from 'node:fs';
 import {demoTag} from '../demo-i18n';
 import {SITE} from '../site';
@@ -64,8 +65,7 @@ if(en){
   if(!location.hash && !location.search) location.replace(home+'#archive');
 </script>}
 {page==='en' && <script is:inline>location.replace('../demo-en.html'+location.hash)</script>}
-<header><a class="brand" href={home}>{SITE.title}</a>
-<div><b>MERISK</b><br/>{posts.length} {en?'posts':'篇文章'}</div><img src="/img/head.jpg" alt="" width="58" height="58"/></header>
+<PauseHeader home={home} other={live?(en?'/':'/en.html'):(en?'../demo.html':'../demo-en.html')} count={posts.length} en={en}/>
 <nav aria-label={en?'Main menu':'主菜单'}>
 <a href={home}>{en?'Latest':'最新文章'}</a>
 <a href={home+'#archive'} aria-current={['posts','archive','tags','series'].includes(mode)?'page':undefined}>{en?'Archive':'归档'}</a>
@@ -147,17 +147,13 @@ document.addEventListener('keydown',e=>{
 </script>
 <style>
 *{box-sizing:border-box}
-body{margin:auto;width:min(90%,1210px);padding:6vh 0;background:#292b2c;color:white;font:16px Arial,"Microsoft YaHei",sans-serif;--mint:#91d9b1}
+body{margin:auto;width:min(86%,1250px);padding:7vh 0 5vh;background:#292b2c;color:white;font:17px Arial,"Microsoft YaHei",sans-serif;--mint:#91d9b1}
 a{color:inherit;text-decoration:none}
-header,.heading,.row,aside a,.year,footer{display:flex;align-items:center;justify-content:space-between;gap:14px}
-.brand{font:bold clamp(32px,5vw,66px)/1 Arial;letter-spacing:-.065em;text-shadow:2px 3px #111}
-header div{margin-left:auto;text-align:right;color:var(--mint)}
-header b{font:22px Impact,Arial;color:white}
-img{object-fit:cover;border:3px solid white}
-nav{display:flex;gap:4px;margin:4vh 0 2.5vh}
-nav a,aside a,footer a,.filters a{background:#101112;padding:13px 16px;font-weight:bold}
-nav a{text-align:center;font-size:19px;flex:1}
-nav a:focus-visible,aside a:focus-visible,footer a:focus-visible{background:white;color:#111}nav a[aria-current]{box-shadow:0 -5px var(--mint)}
+.heading,.row,aside a,.year,footer{display:flex;align-items:center;justify-content:space-between;gap:14px}
+nav{display:grid;grid-template-columns:repeat(6,1fr);gap:4px;margin:4vh 0 2.6vh}
+aside a,footer a,.filters a{background:#101112;padding:13px 16px;font-weight:bold}
+nav a{text-align:center;background:#111213;color:#ddd;padding:11px 0;font-size:clamp(17px,1.55vw,23px);font-weight:700}
+nav a:focus-visible,aside a:focus-visible,footer a:focus-visible{background:white;color:#111}nav a[aria-current]{box-shadow:0 -6px #8cd4ac}
 nav a:hover,aside a:hover,footer a:hover,.row:hover,.year:hover,a:focus-visible,nav a[aria-current],aside a[aria-current]{background:white;color:#111}
 main{display:grid;grid-template-columns:26% minmax(0,1fr);gap:14px;align-items:start}
 main.wide{display:block}
@@ -185,11 +181,11 @@ progress{flex:1;min-width:0;accent-color:var(--mint)}
 iframe{display:block;border:0;width:100%;height:75svh}
 footer{justify-content:flex-end;gap:3px;margin-top:24px;font-size:14px}
 kbd{background:white;color:#111;padding:3px 6px}
-@media(max-width:760px){
-body{width:94%;padding:24px 0}
-header{gap:7px}header div{font-size:12px}header b{font-size:16px}img{width:42px;height:42px}
-nav{display:grid;grid-template-columns:repeat(3,1fr);row-gap:9px}
-nav a{font-size:15px;padding:10px 0}
+@media(max-width:1050px){body{width:92%}}
+@media(max-width:740px){
+body{padding:4vh 0 3vh;font-size:15px}
+nav{grid-template-columns:repeat(3,1fr);row-gap:9px;margin:26px 0 14px}
+nav a{font-size:16px;padding:9px 0}
 main{display:block}
 aside{display:flex;position:static;overflow:auto;margin-bottom:10px;gap:3px}
 aside a{white-space:nowrap;font-size:14px}
