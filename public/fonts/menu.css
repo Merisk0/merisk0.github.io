@@ -25,3 +25,12 @@
   --menu-text: "Menu Text", Arial, "Menu Han", "YouYuan", "幼圆", "Yuanti SC", "Microsoft YaHei", sans-serif;
   --menu-display: "Menu Display", "Arial Narrow", var(--menu-text);
 }
+
+/* YouYuan has a single weight. Add a small amount of ink without changing layout. */
+html:lang(zh) :where(h2, h3, nav a[aria-current], aside a[aria-current],
+  .filters a[aria-current], .rows button[aria-pressed="true"] > span) {
+  -webkit-text-stroke: .35px currentColor;
+}
+html:lang(zh) :is(h1, .grid > article > h2) {
+  -webkit-text-stroke: clamp(.45px, .02em, .9px) currentColor;
+}
