@@ -1,7 +1,7 @@
 :root{
   --bg:#292b2c; --card:#131516; --border:#404545; --text:#f6f7f7; --muted:#bec6c7;
   --accent:#91d9b1; --accent-soft:#263b32; --accent-hover:#b6f0cf; --ok:#12b886;
-  --font:"Microsoft YaHei UI","Microsoft YaHei",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --font:var(--menu-text);
 }
 *{box-sizing:border-box}
 html,body{margin:0;padding:0;background:var(--bg);color:var(--text);font-family:var(--font)}

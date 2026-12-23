@@ -1,0 +1,20 @@
+/* Prefer installed Chalet faces. Only the open-source fallbacks are hosted. */
+@font-face {
+  font-family: "Menu Display";
+  src: local("Chalet Comprime Cologne Sixty"), local("ChaletComprime-CologneSixty"),
+       local("Chalet Comprimé Cologne 1960"), local("Chalet Comprime Cologne Sixty Scale"),
+       url("./barlow-condensed-latin-600.woff2") format("woff2");
+  font-weight: 600;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Menu Text";
+  src: local("Chalet London Nineteen Sixty"), local("Chalet-LondonNineteenSixty"),
+       local("Chalet London 1960"), url("./inter-latin-var.woff2") format("woff2");
+  font-weight: 100 900;
+  font-display: swap;
+}
+:root {
+  --menu-text: "Menu Text", Arial, "Microsoft YaHei", sans-serif;
+  --menu-display: "Menu Display", "Arial Narrow", var(--menu-text);
+}

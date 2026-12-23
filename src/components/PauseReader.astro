@@ -30,6 +30,7 @@ const stats=en&&translation?bodyStats(translation.body??'','en'):postStats(entry
 <title>{postTitle(entry,lang)} · {SITE.title}</title>
 <link rel="icon" href="/img/icon-192.png"/>
 <script is:inline defer src="/theme.js"></script>
+<link rel="stylesheet" href="/fonts/menu.css"/>
 </head>
 <body id="top" class="dark" data-live={live?"1":"0"}>
 <header>
@@ -169,7 +170,7 @@ document.addEventListener('keydown',e=>{
 <style is:global>
 *{box-sizing:border-box}
 [hidden]{display:none!important}
-body{--green:#91d9b1;--panel:#131516;margin:0 auto;width:min(92%,1180px);background:#292b2c;color:#fafafa;font:16px Arial,"Microsoft YaHei",sans-serif;padding:5vh 0}
+body{--green:#91d9b1;--panel:#131516;margin:0 auto;width:min(92%,1180px);background:#292b2c;color:#fafafa;font:16px var(--menu-text);padding:5vh 0}
 a{color:inherit;text-decoration:none}
 button,input{font:inherit;border:0;padding:10px 15px}
 button{cursor:pointer;font-weight:bold;background:#fff;color:#111}
@@ -177,7 +178,7 @@ button:disabled{opacity:.45;cursor:default}
 :focus-visible{outline:3px solid var(--green);outline-offset:-3px}
 header,.progress,.size,.meta,footer{display:flex;align-items:center;justify-content:space-between;gap:12px}
 header{margin-bottom:28px}
-.brand{font:bold clamp(32px,4vw,54px)/1 Arial;letter-spacing:-.065em;text-shadow:2px 3px #111}
+.brand{font:600 clamp(32px,4vw,54px)/1 var(--menu-display);letter-spacing:-.018em;text-shadow:2px 3px #111}
 nav{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;width:60%}
 nav a,.language,.up,details a,summary{background:#101112;font-weight:bold;padding:13px 16px;display:block}
 nav a{text-align:center}

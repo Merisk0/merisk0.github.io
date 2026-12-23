@@ -80,6 +80,7 @@ const profile = [
 <link rel="manifest" href="/manifest.webmanifest"/>
 <title>{SITE.title}{en?' · Pause menu':' · 暂停菜单'}</title>
 <link rel="icon" href="/img/icon-192.png"/>
+<link rel="stylesheet" href="/fonts/menu.css"/>
 </head>
 <body data-start={initialTab} data-live={live?'1':'0'} data-home={home}>
 <PauseHeader home={live?home:en?'./demo-en.html':'./demo.html'} other={live?other:en?'./demo.html':'./demo-en.html'} count={posts.length} en={en}/>
@@ -292,7 +293,7 @@ if(live && location.hostname==='merisk.top' && 'serviceWorker' in navigator){
 
 *{box-sizing:border-box}
 [hidden]{display:none!important}
-body{--accent:#8cd4ac;--panel:#101112;margin:auto;width:min(86%,1250px);min-height:100svh;padding:7vh 0 5vh;display:flex;flex-direction:column;background:#292b2c;color:#fff;font:17px Arial,"Microsoft YaHei",sans-serif}
+body{--accent:#8cd4ac;--panel:#101112;margin:auto;width:min(86%,1250px);min-height:100svh;padding:7vh 0 5vh;display:flex;flex-direction:column;background:#292b2c;color:#fff;font:17px var(--menu-text)}
 button,input,a{font:inherit;color:inherit;border:0;background:none;text-decoration:none}
 button,a{cursor:pointer}
 footer,.pager,.rows button,form{display:flex;align-items:center;justify-content:space-between}
@@ -309,7 +310,7 @@ main{flex:1}
 .rows button{width:100%;gap:12px;padding:0 16px;height:clamp(46px,6.2vh,62px);background:var(--panel);text-align:left;font-weight:bold}
 .rows button+button{border-top:1px solid #333}
 .rows span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-small{font:14px Arial;white-space:nowrap;font-variant-numeric:tabular-nums;opacity:.8}
+small{font:14px var(--menu-text);white-space:nowrap;font-variant-numeric:tabular-nums;opacity:.8}
 .pager{margin-top:5px;background:#111;padding-left:16px;font-size:15px}
 .pager button{padding:9px 15px;font-size:14px}
 article{padding:clamp(20px,2.3vw,38px);background:var(--panel);overflow-wrap:anywhere}
@@ -328,7 +329,7 @@ output{font-weight:bold;white-space:nowrap}
 .empty{padding:26px;background:var(--panel)}
 footer{justify-content:flex-end;margin-top:5vh;font-size:15px;flex-wrap:wrap}
 footer>*{background:#090909;padding:9px 12px}
-kbd{display:inline-block;font:bold 14px Arial;background:white;color:black;padding:2px 6px;min-width:24px;text-align:center;border-radius:3px;margin-left:4px;box-shadow:0 2px #aaa}
+kbd{display:inline-block;font:bold 14px var(--menu-text);background:white;color:black;padding:2px 6px;min-width:24px;text-align:center;border-radius:3px;margin-left:4px;box-shadow:0 2px #aaa}
 button:disabled{opacity:.5;cursor:default}
 @media(max-width:1050px){body{width:92%}.grid{grid-template-columns:42% 1fr}.rows button{font-size:15px;padding:0 10px}small{font-size:12px}}
 @media(max-width:740px){
