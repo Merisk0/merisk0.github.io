@@ -29,7 +29,9 @@ button:hover{background:#ffffff1f}
   pointer-events:none;
   -webkit-backdrop-filter:blur(9px) brightness(.78);
   backdrop-filter:blur(9px) brightness(.78);
-  mask-image:radial-gradient(ellipse 65% 76% at var(--focus-x,50%) var(--focus-y,50%),transparent 53%,#0002 65%,#0009 82%,#000 100%);
+  --edge-mask:linear-gradient(to right,transparent 72%,#0003 80%,#000b 91%,#000 100%);
+  -webkit-mask-image:var(--edge-mask);
+  mask-image:var(--edge-mask);
 }
 #pins{z-index:0}
 .blip{display:grid;place-items:center;flex:none;width:22px;height:24px;color:var(--role);font:900 19px/1 Arial,sans-serif;paint-order:stroke fill;-webkit-text-stroke:3px #121920;text-shadow:0 1px 3px #000}

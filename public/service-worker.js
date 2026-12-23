@@ -1,4 +1,4 @@
-const CACHE_NAME = 'merisk-blog-v31';
+const CACHE_NAME = 'merisk-blog-v32';
 const APP_SHELL = [
   '/',
   '/index.html',
