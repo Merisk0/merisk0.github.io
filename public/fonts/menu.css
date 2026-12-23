@@ -15,6 +15,6 @@
   font-display: swap;
 }
 :root {
-  --menu-text: "Menu Text", Arial, "Microsoft YaHei", sans-serif;
+  --menu-text: "Menu Text", Arial, "YouYuan", "幼圆", "Yuanti SC", "Microsoft YaHei", sans-serif;
   --menu-display: "Menu Display", "Arial Narrow", var(--menu-text);
 }
