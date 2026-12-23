@@ -98,7 +98,13 @@ h1{margin:0;font-size:clamp(16px,2vw,24px);font-weight:650;line-height:1.2}
 .embedded{--edge:14px;--panel:#080909df}
 .embedded #map{background:#161919}
 .embedded #map[data-layer="atlas"] #tiles{filter:grayscale(1) brightness(.59) contrast(5) brightness(.88)}
-.embedded #map::after{display:none}
+.embedded #map::after{
+  -webkit-backdrop-filter:blur(10px) brightness(.76);
+  backdrop-filter:blur(10px) brightness(.76);
+  mask-image:radial-gradient(ellipse 60% 72% at var(--focus-x,50%) var(--focus-y,50%),transparent 46%,#0004 62%,#000c 85%,#000 100%);
+}
+.embedded #pins{z-index:2}
+.embedded #card,.embedded #err{z-index:3}
 .embedded #missions{--strip:#060707ca}
 .embedded #list button{min-height:26px;padding:3px 8px 3px 12px}
 .embedded #list .task-name{font-weight:650}
@@ -107,7 +113,7 @@ h1{margin:0;font-size:clamp(16px,2vw,24px);font-weight:650;line-height:1.2}
 .embedded #controls{bottom:18px}
 .embedded #card{max-height:45%;overflow:auto}
 .embedded #err{max-width:52%;font-size:12px}
-.embedded #map:before{content:"";position:absolute;left:var(--focus-x);top:var(--focus-y);transform:translate(-50%,-50%);width:27px;height:27px;pointer-events:none;z-index:1;background:linear-gradient(white,white) center/100% 2px no-repeat,linear-gradient(white,white) center/2px 100% no-repeat;filter:drop-shadow(0 1px 2px black);opacity:.75}
+.embedded #map:before{content:"";position:absolute;left:var(--focus-x);top:var(--focus-y);transform:translate(-50%,-50%);width:27px;height:27px;pointer-events:none;z-index:2;background:linear-gradient(white,white) center/100% 2px no-repeat,linear-gradient(white,white) center/2px 100% no-repeat;filter:drop-shadow(0 1px 2px black);opacity:.75}
 .embedded #map:has(.active):before{display:none}
 @media(max-width:720px){
  .embedded{--edge:7px;--panel-height:min(35dvh,230px)}
@@ -244,6 +250,8 @@ function mapArea(){
   return {width:right,height:Math.max(1,bottom-top),cx:right/2,cy:(top+bottom)/2,top}
 }
 function focusPoint(a,b,scale,cx,cy){
+  map.style.setProperty('--focus-x',cx+'px')
+  map.style.setProperty('--focus-y',cy+'px')
   center(a+(W/2-cx)/scale,b+(cy-H/2)/scale,scale)
 }
 function view(city=cityView){
@@ -251,8 +259,6 @@ function view(city=cityView){
   W=map.clientWidth
   H=map.clientHeight
   const area=mapArea()
-  map.style.setProperty('--focus-x',area.cx+'px')
-  map.style.setProperty('--focus-y',area.cy+'px')
   const scale=Math.min(area.width/(city?4100:8600),area.height/(city?3950:11900))
   focusPoint(city?-250:350,city?-430:2500,scale,area.cx,area.cy)
 }
