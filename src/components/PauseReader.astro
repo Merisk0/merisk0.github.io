@@ -218,6 +218,13 @@ h1{font-size:clamp(30px,3.2vw,45px);letter-spacing:-.03em;line-height:1.28;margi
 .post-content table{display:block;overflow:auto;border-collapse:collapse;font-size:.91em}
 th,td{border:1px solid #494c4c;text-align:left;padding:.55em .9em}
 th{background:#262a2b}
+@font-face{
+  font-family:"JetBrains Mono";
+  src:url("/fonts/jetbrains-mono-regular.woff2") format("woff2");
+  font-weight:400;
+  font-display:swap;
+}
+.post-content pre,.post-content pre code{font-family:"JetBrains Mono",Consolas,monospace}
 code{font-size:.91em}
 :not(pre)>code{padding:.14em .34em;background:#2e3333;color:#b4eacb}
 pre{position:relative;padding:1em 3em 1em 1em;overflow:auto;line-height:1.65}
