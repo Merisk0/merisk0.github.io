@@ -1,4 +1,5 @@
 ---
+import PhotoBackground from './PhotoBackground.astro';
 import {demoTag} from '../demo-i18n';
 import DemoComments from './DemoComments.astro';
 import {render} from 'astro:content';
@@ -33,6 +34,7 @@ const stats=en&&translation?bodyStats(translation.body??'','en'):postStats(entry
 <link rel="stylesheet" href="/fonts/menu.css"/>
 </head>
 <body id="top" class="dark" data-live={live?"1":"0"}>
+{live && <PhotoBackground/>}
 <header>
   <a class="brand" href={home}>{SITE.title}</a>
   <nav aria-label={en?'Reader menu':'阅读菜单'}>
@@ -224,7 +226,7 @@ th{background:#262a2b}
   font-weight:400;
   font-display:swap;
 }
-.post-content pre,.post-content pre code{font-family:"JetBrains Mono",Consolas,monospace}
+.post-content pre,.post-content code{font-family:"JetBrains Mono",Consolas,monospace}
 code{font-size:.91em}
 :not(pre)>code{padding:.14em .34em;background:#2e3333;color:#b4eacb}
 pre{position:relative;padding:1em 3em 1em 1em;overflow:auto;line-height:1.65}

@@ -1,4 +1,5 @@
 ---
+import PhotoBackground from './PhotoBackground.astro';
 import PauseHeader from './PauseHeader.astro';
 import {readFileSync} from 'node:fs';
 import {demoTag} from '../demo-i18n';
@@ -62,6 +63,7 @@ if(en){
 <link rel="stylesheet" href="/fonts/menu.css"/>
 </head>
 <body id="top">
+{live && <PhotoBackground/>}
 {!live && mode==='archive' && <script is:inline define:vars={{home}}>
   if(!location.hash && !location.search) location.replace(home+'#archive');
 </script>}

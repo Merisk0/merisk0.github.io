@@ -1,4 +1,5 @@
 ---
+import PhotoBackground from './PhotoBackground.astro';
 import PauseHeader from './PauseHeader.astro';
 import {getPosts, formatDate, listingSummary, postUrl, postTitle, postStats} from '../utils';
 import {SITE} from '../site';
@@ -83,6 +84,7 @@ const profile = [
 <link rel="stylesheet" href="/fonts/menu.css"/>
 </head>
 <body data-start={initialTab} data-live={live?'1':'0'} data-home={home}>
+{live && <PhotoBackground/>}
 <PauseHeader home={live?home:en?'./demo-en.html':'./demo.html'} other={live?other:en?'./demo.html':'./demo-en.html'} count={posts.length} en={en}/>
 <nav aria-label={en?'Pause menu':'暂停菜单'}>
   {tabs.map(([id,name])=><a href={'#'+id}>{name}</a>)}
@@ -117,11 +119,13 @@ const profile = [
   <div class="empty" hidden>{en?'No matches. ':'没有找到匹配的文章。'}<button type="button">{en?'Clear search':'清空搜索'}</button></div>
 </main>
 <footer>
+  {live && <button id="photo">{en?'Next photo':'切换照片'}<small></small></button>}
   <button id="expand" hidden>{en?'Full screen':'全屏地图'} <kbd>F</kbd></button>
   <span>{en?'Tabs':'切换栏目'} <kbd>←</kbd> <kbd>→</kbd></span>
   <span>{en?'Browse':'浏览'} <kbd>↑</kbd> <kbd>↓</kbd></span>
   <a href="#search">{en?'Search':'搜索'} <kbd>/</kbd></a>
   <a id="back" href="/">{en?'Exit':'返回原站'} <kbd>Esc</kbd></a>
+  {live && <button id="toggle">{en?'Hide menu':'隐藏菜单'} <kbd>Esc</kbd></button>}
   <button id="confirm">{en?'Select':'选择'} <kbd>Enter</kbd></button>
 </footer>
 </body>
@@ -152,6 +156,7 @@ expand.onclick=toggleMap;
 function mapKey(key:string){
   if(key==='Escape'){
     if(document.body.classList.contains('full-map')) toggleMap();
+    else if(live) document.querySelector<HTMLButtonElement>('#toggle')!.click();
     else back.click();
   }else if(key==='f')toggleMap();
   else if(key==='ArrowLeft'||key==='ArrowRight')tabs[tab+(key==='ArrowLeft'?-1:1)]?.click();
@@ -222,7 +227,7 @@ function render(){
   document.title=tabs[tab].textContent+' · '+pageTitle;
   document.querySelector<HTMLAnchorElement>('.english')!.hash=tabs[tab].hash;
   form.hidden=tabs[tab].hash!=='#search';
-  back.hidden=live && !tab;
+  back.hidden=live;
   back.href=tab?'#latest':document.body.dataset.home!;
   back.firstChild!.textContent=englishUI?(tab?'Back ':'Exit '):(tab?'返回 ':'返回原站 ');
   const showMap=tabs[tab].hash==='#map';
@@ -327,6 +332,9 @@ form:focus-within{box-shadow:inset 0 -4px var(--accent)}
 input:focus-visible{outline:none}
 output{font-weight:bold;white-space:nowrap}
 .empty{padding:26px;background:var(--panel)}
+#photo{margin-right:auto}
+#photo small{padding-left:10px;font-variant-numeric:tabular-nums}
+@media(max-width:740px){#photo small{display:none}footer button{font-size:14px}}
 footer{justify-content:flex-end;margin-top:5vh;font-size:15px;flex-wrap:wrap}
 footer>*{background:#090909;padding:9px 12px}
 kbd{display:inline-block;font:bold 14px var(--menu-text);background:white;color:black;padding:2px 6px;min-width:24px;text-align:center;border-radius:3px;margin-left:4px;box-shadow:0 2px #aaa}
